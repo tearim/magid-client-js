@@ -1,6 +1,6 @@
 import type { ParsedElement } from '@magiden/client-core';
 import { h } from '../dom/h';
-import { childCtx, deferMsOf, type Ctx } from './common';
+import { childCtx, deferMsOf, watch, type Ctx } from './common';
 import { renderCommandButton } from './command';
 import { renderImageElement } from './image';
 import { renderMenu } from './menu';
@@ -26,8 +26,14 @@ export function renderElement(ctx: Ctx, el: ParsedElement, callbacks: Callbacks 
 }
 
 // What the server sent, as the React client's MagidRoot renders it.
+// While a command runs, the pane stays (client-core keeps `elements` until the answer: no blank pane between scenes)
+// and is marked pending; its buttons are disabled meanwhile (command.ts).
 export function renderMagidRoot(ctx: Ctx, elements: ParsedElement[]): HTMLElement {
   const pane = h('div', { class: 'magid-response-pane mg-root-responsePane' });
+  watch(ctx, (s) => s.isLoading, (isLoading) => {
+    pane.classList.toggle('magid-pending', isLoading);
+    if (isLoading) pane.setAttribute('aria-busy', 'true'); else pane.removeAttribute('aria-busy');
+  });
   renderSequence(ctx, pane, elements, false);
   return pane;
 }

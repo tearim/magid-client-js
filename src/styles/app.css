@@ -104,6 +104,18 @@
   cursor: not-allowed;
 }
 
+/* While a command runs, the last scene stays (client-core 0.9.3) and its buttons are disabled: they dim only when the
+   answer takes a while, so that a quick answer doesn't flash them. */
+.magid-pending .magid-common-button:disabled {
+  cursor: progress;
+  animation: magid-pending-dim 0.2s ease 0.4s both;
+}
+
+@keyframes magid-pending-dim {
+  from { opacity: 1; }
+  to { opacity: 0.5; }
+}
+
 .magid-input-wrapper {
   display: inline-flex;
   align-items: center;

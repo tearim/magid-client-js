@@ -23,6 +23,21 @@ describe('renderers', () => {
     vi.unstubAllGlobals();
   });
 
+  describe('a running command', () => {
+    it('marks the pane pending and busy while a command runs, and unmarks it after', () => {
+      const pane = renderMagidRoot(ctx, [narration('You enter.')]);
+      expect(pane.classList.contains('magid-pending')).toBe(false);
+
+      ctx.magid.store.set({ isLoading: true });
+      expect(pane.classList.contains('magid-pending')).toBe(true);
+      expect(pane.getAttribute('aria-busy')).toBe('true');
+
+      ctx.magid.store.set({ isLoading: false });
+      expect(pane.classList.contains('magid-pending')).toBe(false);
+      expect(pane.hasAttribute('aria-busy')).toBe(false);
+    });
+  });
+
   describe('menu append elements', () => {
     const appended = { detached: 'append', 'element-type': 'input', 'input-name': 'name', 'input-label': 'Your name' };
     const menu = (description: string) => ({
