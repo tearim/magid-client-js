@@ -1,6 +1,6 @@
 {
   "name": "@magiden/client-js",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-free browser client for the Magid storytelling server, on @magiden/client-core: the full app or a story embedded in any page element.",
   "license": "Apache-2.0",
   "private": true,
