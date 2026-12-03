@@ -136,6 +136,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
       h('button', { class: 'mg-options-saveBtn', on: { click: save } }, 'Save'),
       h('button', { class: 'mg-options-cancelBtn', on: { click: props.onClose } }, 'Cancel'),
     ),
+    h('p', { class: 'mg-options-versions' }, `Magid JS client ${__APP_VERSION__} · client core ${__CORE_VERSION__}`),
   );
   const backdrop = h('div', { class: 'mg-options-backdrop', on: { click: (e) => { if (e.target === backdrop) props.onClose(); } } }, modal);
   if (props.focusOnUrl) ctx.scope.timeout(() => serverAddr.focus(), 0);

@@ -740,6 +740,13 @@
   margin: 0;
 }
 
+.mg-options-versions {
+  font-size: 0.7rem;
+  color: #888;
+  text-align: center;
+  margin: 0.25rem 0 0;
+}
+
 .mg-options-actions {
   display: flex;
   gap: 0.75rem;
