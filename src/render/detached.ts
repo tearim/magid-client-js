@@ -9,6 +9,13 @@ const DETACHED_ELEMENT_RENDERERS: Record<string, (ctx: Ctx, data: DetachedElemen
   image: (ctx, data) => renderMagidImage(ctx, data),
 };
 
+// The engine's <input> (since 2026-12-03) also sends its `class` and `css` evaluated, as `input-class` and
+// `input-css`; @magiden/client-core's type doesn't list them yet. A server that sends only `class`/`css` still works.
+export type InputElementData = DetachedElementResponse & {
+  'input-class'?: string;
+  'input-css'?: string;
+};
+
 export function renderDetached(ctx: Ctx, data: DetachedElementResponse): Node | null {
   const render = DETACHED_ELEMENT_RENDERERS[data['element-type']];
   if (!render) {
@@ -18,26 +25,37 @@ export function renderDetached(ctx: Ctx, data: DetachedElementResponse): Node | 
   return render(ctx, data);
 }
 
+type InputField = HTMLInputElement | HTMLTextAreaElement;
+
 interface InputType {
-  create(id: string, name: string): HTMLInputElement;
-  read(input: HTMLInputElement): string;
-  write(input: HTMLInputElement, value: string): void;
+  create(id: string, name: string): InputField;
+  read(input: InputField): string;
+  write(input: InputField, value: string): void;
 }
+
+const byValue = {
+  read: (input: InputField) => input.value,
+  write: (input: InputField, value: string) => { if (input.value !== value) input.value = value; },
+};
 
 const text = (type: string): InputType => ({
   create: (id, name) => h('input', { id, name: `user-input-${name}`, type }),
-  read: (input) => input.value,
-  write: (input, value) => { if (input.value !== value) input.value = value; },
+  ...byValue,
 });
 
 // Single source of truth: maps input-type → renderer. Add new input types here only.
 const INPUT_TYPES: Record<string, InputType> = {
   text: text('text'),
   number: text('number'),
+  // type="text-area": several lines; Enter starts a new line, it doesn't send
+  'text-area': {
+    create: (id, name) => h('textarea', { id, name: `user-input-${name}` }),
+    ...byValue,
+  },
   checkbox: {
     create: (id, name) => h('input', { id, name: `user-input-${name}`, type: 'checkbox' }),
-    read: (input) => (input.checked ? 'true' : 'false'),
-    write: (input, value) => { input.checked = value === 'true'; },
+    read: (input) => ((input as HTMLInputElement).checked ? 'true' : 'false'),
+    write: (input, value) => { (input as HTMLInputElement).checked = value === 'true'; },
   },
 };
 
@@ -47,7 +65,7 @@ let inputCount = 0;
 
 // An <input> the story placed (detached): its value lives in the client's userInputs (sent with every reply as
 // user-input-<name>); an async one also sends `update-symbol` after the value has rested.
-export function renderInput(ctx: Ctx, data: DetachedElementResponse): Node | null {
+export function renderInput(ctx: Ctx, data: InputElementData): Node | null {
   const inputType = data['input-type'] ?? 'text';
   const type = INPUT_TYPES[inputType];
   if (!type) {
@@ -60,8 +78,9 @@ export function renderInput(ctx: Ctx, data: DetachedElementResponse): Node | nul
   const isAsync = (data['input-async'] ?? '').toLowerCase() === 'true';
 
   const input = type.create(id, name);
-  setStyle(input, data.css ? parseMagidCss(data.css) : undefined);
-  watchImpliedClasses(ctx, data.class, (classes) => { input.className = ['magid-input-element', classes].filter(Boolean).join(' '); });
+  const css = data['input-css'] ?? data.css;
+  setStyle(input, css ? parseMagidCss(css) : undefined);
+  watchImpliedClasses(ctx, data['input-class'] ?? data.class, (classes) => { input.className = ['magid-input-element', classes].filter(Boolean).join(' '); });
   input.addEventListener(inputType === 'checkbox' ? 'change' : 'input', () => magid.client.setUserInput(name, type.read(input)));
 
   let debounced = magid.store.get().userInputs[name] ?? '';

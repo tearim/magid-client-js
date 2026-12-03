@@ -16,7 +16,7 @@ rendering, same options, same embedding API, same look.
 - **Story rendering:** narrations typed out over their `DCSTP_` timelines and typing classes (`type-by-letter-…`,
   `type-by-word-…`, `animation-resets-…`), allowed HTML (sanitized by the core, never `innerHTML`), implied classes,
   menus with their choices, `menu-css`, background music, fades, standalone and inline images, detached inputs (text,
-  number, checkbox; async ones send `update-symbol`), story stylesheets.
+  number, text-area, checkbox; their `class` and `css`; async ones send `update-symbol`), story stylesheets.
 - **Embedding:** `mountMagid(element, options)`, by default in a shadow root, so the page's CSS and the story's CSS don't
   affect each other.
 
