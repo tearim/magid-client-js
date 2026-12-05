@@ -9,13 +9,6 @@ const DETACHED_ELEMENT_RENDERERS: Record<string, (ctx: Ctx, data: DetachedElemen
   image: (ctx, data) => renderMagidImage(ctx, data),
 };
 
-// The engine's <input> (since 2026-12-03) also sends its `class` and `css` evaluated, as `input-class` and
-// `input-css`; @magiden/client-core's type doesn't list them yet. A server that sends only `class`/`css` still works.
-export type InputElementData = DetachedElementResponse & {
-  'input-class'?: string;
-  'input-css'?: string;
-};
-
 export function renderDetached(ctx: Ctx, data: DetachedElementResponse): Node | null {
   const render = DETACHED_ELEMENT_RENDERERS[data['element-type']];
   if (!render) {
@@ -65,7 +58,7 @@ let inputCount = 0;
 
 // An <input> the story placed (detached): its value lives in the client's userInputs (sent with every reply as
 // user-input-<name>); an async one also sends `update-symbol` after the value has rested.
-export function renderInput(ctx: Ctx, data: InputElementData): Node | null {
+export function renderInput(ctx: Ctx, data: DetachedElementResponse): Node | null {
   const inputType = data['input-type'] ?? 'text';
   const type = INPUT_TYPES[inputType];
   if (!type) {
@@ -78,9 +71,8 @@ export function renderInput(ctx: Ctx, data: InputElementData): Node | null {
   const isAsync = (data['input-async'] ?? '').toLowerCase() === 'true';
 
   const input = type.create(id, name);
-  const css = data['input-css'] ?? data.css;
-  setStyle(input, css ? parseMagidCss(css) : undefined);
-  watchImpliedClasses(ctx, data['input-class'] ?? data.class, (classes) => { input.className = ['magid-input-element', classes].filter(Boolean).join(' '); });
+  setStyle(input, data.css ? parseMagidCss(data.css) : undefined);
+  watchImpliedClasses(ctx, data.class, (classes) => { input.className = ['magid-input-element', classes].filter(Boolean).join(' '); });
   input.addEventListener(inputType === 'checkbox' ? 'change' : 'input', () => magid.client.setUserInput(name, type.read(input)));
 
   let debounced = magid.store.get().userInputs[name] ?? '';

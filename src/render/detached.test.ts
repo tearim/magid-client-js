@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { renderDetached, type InputElementData } from './detached';
+import type { DetachedElementResponse } from '@magiden/client-core';
+import { renderDetached } from './detached';
 import { testCtx } from '../test/helpers';
 
-function input(fields: Partial<InputElementData>): InputElementData {
+function input(fields: Partial<DetachedElementResponse>): DetachedElementResponse {
   return { detached: 'by-anchor', 'element-type': 'input', 'input-name': 'msg', 'input-type': 'text', ...fields };
 }
 
@@ -15,7 +16,7 @@ describe('detached <input>', () => {
 
   afterEach(() => ctx.dispose());
 
-  const field = (data: InputElementData) => {
+  const field = (data: DetachedElementResponse) => {
     ctx.root.appendChild(renderDetached(ctx, data)!);
     return ctx.root.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')!;
   };
@@ -35,19 +36,11 @@ describe('detached <input>', () => {
     expect(ctx.magid.store.get().userInputs.msg).toBe('line one\nline two');
   });
 
-  it('takes the evaluated input-class', () => {
-    expect(field(input({ 'input-class': 'wide', class: '{size}' })).className).toBe('magid-input-element wide');
-  });
-
-  it('falls back to class from a server that sends no input-class', () => {
+  it("takes the input's class", () => {
     expect(field(input({ class: 'wide' })).className).toBe('magid-input-element wide');
   });
 
-  it('takes the evaluated input-css', () => {
-    expect(field(input({ 'input-css': 'width: 300px', css: 'width: {w}' })).style.width).toBe('300px');
-  });
-
-  it('falls back to css from a server that sends no input-css', () => {
+  it("takes the input's css", () => {
     expect(field(input({ css: 'width: 300px' })).style.width).toBe('300px');
   });
 });
