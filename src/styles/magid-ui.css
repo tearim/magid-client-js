@@ -21,7 +21,7 @@
 :root, :host {
   /* core */
   --mg-ghost: #fdfcfe; --mg-cream: #fffee4; --mg-slate: #7a8eaf;
-  --mg-crimson: #c80024; --mg-brown: #4d3120; --mg-night: #140005;
+  --mg-crimson: #c80024; --mg-brown: #4d3120; --mg-night: rgb(9 10 10);   /* owner 2026-12-06: neutral, was #140005 */
   /* status */
   --mg-status-online: #22c55e; --mg-status-offline: #facc15; --mg-status-error: #ef4444;
   /* category bases */
@@ -32,10 +32,11 @@
 /* ---------- DARK (default when data-theme="dark") ---------- */
 :root:not([data-theme="light"]), :host {   /* :host: a shadow-root embed, where :root matches nothing */
   --mg-page: var(--mg-night);
-  --mg-surface: #1b0608;          /* = color-mix(in srgb, night 88%, brown) */
-  --mg-surface-head: #1f0a0a;     /* night 80% + brown */
+  /* the dark surfaces follow --mg-night: mixed with Brown they come out faintly sepia */
+  --mg-surface: color-mix(in srgb, var(--mg-night) 88%, var(--mg-brown));
+  --mg-surface-head: color-mix(in srgb, var(--mg-night) 80%, var(--mg-brown));
   --mg-line: var(--mg-brown);
-  --mg-track: #250f0d;            /* night 70% + brown */
+  --mg-track: color-mix(in srgb, var(--mg-night) 70%, var(--mg-brown));
   --mg-text: var(--mg-cream);
   --mg-text-strong: var(--mg-ghost);
   --mg-text-muted: #7a8eaf;
@@ -46,18 +47,21 @@
   --mg-warning: #facc15;
   --mg-focus: #a9b8d4;
   /* button fills: rest (slightly lighter than page) → hover (darker / black) */
-  --mg-btn-r1: #1c0709; --mg-btn-r2: #180307;  /* night 86% / 93% + brown */
-  --mg-btn-h1: #0b0003; --mg-btn-h2: #000000;  /* night 55% + black → black */
-  --mg-danger-r1: #38000b; --mg-danger-r2: #280008; /* night 80% / 89% + crimson */
+  --mg-btn-r1: color-mix(in srgb, var(--mg-night) 86%, var(--mg-brown));
+  --mg-btn-r2: color-mix(in srgb, var(--mg-night) 93%, var(--mg-brown));
+  --mg-btn-h1: color-mix(in srgb, var(--mg-night) 55%, #000); --mg-btn-h2: #000000;
+  --mg-danger-r1: color-mix(in srgb, var(--mg-night) 80%, var(--mg-crimson));
+  --mg-danger-r2: color-mix(in srgb, var(--mg-night) 89%, var(--mg-crimson));
   --mg-danger-h1: #140004; --mg-danger-h2: #0a0002; /* black 90% / 95% + crimson */
-  --mg-confirm-r1: #161c11; --mg-confirm-r2: #15100c; /* night 86% / 92% + green */
+  --mg-confirm-r1: color-mix(in srgb, var(--mg-night) 86%, var(--mg-status-online));
+  --mg-confirm-r2: color-mix(in srgb, var(--mg-night) 92%, var(--mg-status-online));
   --mg-confirm-h1: #031008; --mg-confirm-h2: #010804; /* black 92% / 96% + green */
   /* tinted-edge start colour */
   --mg-edge-quiet: var(--mg-brown);
   /* modal glass */
-  --mg-modal-bg: rgba(20, 0, 5, .88);
+  --mg-modal-bg: color-mix(in srgb, var(--mg-night) 88%, transparent);
   --mg-modal-filter: blur(4.5px) grayscale(.4) drop-shadow(-4px 14px 6px #4d3120);
-  --mg-backdrop: rgba(20, 0, 5, .45);
+  --mg-backdrop: color-mix(in srgb, var(--mg-night) 45%, transparent);
   /* category text + fill strength */
   --mg-cat-fill: 28%; --mg-cat-border: 50%;
   --mg-cat-sky-text: #aab7d3; --mg-cat-periwinkle-text: #aeaad2; --mg-cat-lavender-text: #c0b0d1;
@@ -91,7 +95,7 @@
   --mg-edge-quiet: var(--mg-slate);
   --mg-modal-bg: rgba(255, 254, 228, .88);
   --mg-modal-filter: blur(4.5px) grayscale(.4) drop-shadow(-4px 14px 4px #c80024);
-  --mg-backdrop: rgba(20, 0, 5, .30);
+  --mg-backdrop: color-mix(in srgb, var(--mg-night) 30%, transparent);
   --mg-cat-fill: 16%; --mg-cat-border: 45%;
   --mg-cat-sky-text: #44527a; --mg-cat-periwinkle-text: #4b4079; --mg-cat-lavender-text: #634977;
   --mg-cat-plum-text: #623764; --mg-cat-mauve-text: #744263; --mg-cat-rose-text: #813c4e;
