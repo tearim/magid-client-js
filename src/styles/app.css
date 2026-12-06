@@ -12,8 +12,8 @@
   flex-direction: column;
   min-height: 100vh;
   font-family: 'Georgia', serif;
-  background: #0a0a14;
-  color: #e0e0e0;
+  background: var(--mg-page);      /* the theme's page (magid-ui.css); a story's own CSS overrides it */
+  color: var(--mg-text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -43,7 +43,7 @@
 
 .magid-outer-background {
   min-height: 100vh;
-  background: #0a0a14;
+  background: var(--mg-page);
 }
 
 .magid-menu-textarea {
@@ -83,20 +83,21 @@
 
 .magid-common-button {
   padding: 0.5rem 1.25rem;
-  background: transparent;
-  border: 1px solid #666;
-  color: #ddd;
-  border-radius: 4px;
+  /* the theme's default story button (magid-ui-kit.md §5.3 fills, a slate edge); a story's CSS overrides it */
+  background: var(--mg-btn-r1);
+  border: var(--mg-border-w) solid var(--mg-slate);
+  color: var(--mg-text);
+  border-radius: var(--mg-r-control);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.95rem;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--mg-dur-quick) var(--mg-ease), border-color var(--mg-dur-quick) var(--mg-ease);
 }
 
 .magid-common-button:hover:not(:disabled) {
-  background: #1e1e3a;
-  border-color: #8888ff;
-  color: #fff;
+  background: var(--mg-btn-h1);
+  border-color: var(--mg-action);
+  color: var(--mg-text-strong);
 }
 
 .magid-common-button:disabled {
@@ -132,8 +133,9 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: #0a0a14;
-  color: #e0e0e0;
+  container: mg / inline-size;   /* the UI kit's component queries (header, modal) measure the shell */
+  background: var(--mg-page);    /* the theme's page; a story's own CSS draws over it */
+  color: var(--mg-text);
   font-family: 'Georgia', serif;
 }
 
@@ -149,40 +151,10 @@
   opacity: 0.7;
 }
 
-.mg-app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 1rem;
-  background: #111122;
-  border-bottom: 1px solid #333;
-  min-height: 44px;
-}
-
-.mg-app-headerRight {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.mg-app-optionsBtn {
-  background: transparent;
-  border: 1px solid #555;
-  color: #ccc;
-  padding: 0.3rem 0.75rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-
-.mg-app-optionsBtn:hover {
-  background: #222;
-  color: #fff;
-}
-
+/* The header is the UI kit's .mg-header (src/ui/magid-ui.css); only what the kit doesn't cover stays here, on tokens. */
 .mg-app-statusMsg {
-  font-size: 0.8rem;
-  color: #aaa;
+  font-size: var(--mg-fs-xs);
+  color: var(--mg-text-muted);
   max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -193,128 +165,34 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid #444;
-  border-top-color: #8888ff;
+  border: 2px solid var(--mg-line);
+  border-top-color: var(--mg-action);
   border-radius: 50%;
-  animation: mg-spin 0.7s linear infinite;
+  animation: mg-app-spin 0.7s linear infinite;
 }
 
-@keyframes mg-spin {
+@keyframes mg-app-spin {
   to { transform: rotate(360deg); }
 }
-
-.mg-app-connDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #555;
-  flex-shrink: 0;
-}
-
-.mg-app-connDotOn {
-  background: #44cc44;
-}
-
-.mg-app-connectBtn {
-  background: transparent;
-  border: 1px solid #555;
-  color: #ccc;
-  padding: 0.3rem 0.75rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.8rem;
-}
-
-.mg-app-connectBtn:hover:not(:disabled) {
-  background: #222;
-  color: #fff;
-}
-
-.mg-app-connectBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.mg-app-resetBtn {
-  background: transparent;
-  border: 1px solid #7a4a1a;
-  color: #c8884a;
-  padding: 0.3rem 0.75rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.8rem;
-}
-
-.mg-app-resetBtn:hover:not(:disabled) {
-  background: #2a1a08;
-  color: #ffaa66;
-  border-color: #aa6622;
-}
-
-.mg-app-resetBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.mg-app-endSessionBtn {
-  background: transparent;
-  border: 1px solid #7a1a1a;
-  color: #cc5555;
-  padding: 0.3rem 0.75rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.8rem;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.mg-app-endSessionBtn:hover:not(:disabled) {
-  background: #2a0808;
-  color: #ff7777;
-  border-color: #aa2222;
-}
-
-.mg-app-endSessionBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+@media (prefers-reduced-motion: reduce) {
+  .mg-app-spinner { animation-duration: 2.5s; }
 }
 
 .mg-app-endSessionConfirm {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: #cc7777;
+  gap: var(--mg-space-2);
+  font-size: var(--mg-fs-sm);
+  color: var(--mg-danger);
 }
-
-.mg-app-endSessionYes {
-  padding: 0.25rem 0.6rem;
-  border-radius: 4px;
-  border: 1px solid #aa2222;
-  background: #3a0808;
-  color: #ff8888;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.mg-app-endSessionYes:hover:not(:disabled) { background: #550a0a; }
-.mg-app-endSessionYes:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.mg-app-endSessionNo {
-  padding: 0.25rem 0.6rem;
-  border-radius: 4px;
-  border: 1px solid #444;
-  background: transparent;
-  color: #888;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.mg-app-endSessionNo:hover { background: #222; color: #ccc; }
 
 .mg-app-blockedBanner {
-  padding: 0.5rem 1rem;
-  background: #2a0a0a;
-  border-bottom: 1px solid #6a1a1a;
-  color: #ff9999;
-  font-size: 0.85rem;
+  padding: var(--mg-space-2) var(--mg-space-4);
+  background: var(--mg-surface);
+  border-bottom: 1px solid var(--mg-crimson);
+  color: var(--mg-danger);
+  font-family: var(--mg-font-sans);
+  font-size: var(--mg-fs-sm);
 }
 
 .mg-app-main {

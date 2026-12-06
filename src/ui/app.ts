@@ -120,14 +120,14 @@ function renderHeader(
 ): HTMLElement {
   const { client, store, options } = ctx.magid;
   const spinner = h('span', { class: 'mg-app-spinner', attrs: { 'aria-label': 'Loading' } });
-  const dot = h('span', { class: 'mg-app-connDot' });
+  const conn = h('span', { class: 'mg-status mg-header__status', attrs: { role: 'status' } });
   const reset = h('button', {
-    class: 'mg-app-resetBtn', title: 'Reload the XML and restart the story from the beginning',
+    class: 'mg-btn mg-ghost mg-btn--warm', title: 'Reload the XML and restart the story from the beginning',
     on: { click: async () => { await client.resetStory(); await client.send(''); } },
-  }, 'Reset server');
-  const connect = h('button', { class: 'mg-app-connectBtn', on: { click: onConnect } }, 'Connect');
+  }, icon(ICON_RESET), 'Reset server');
+  const connect = h('button', { class: 'mg-btn mg-ghost mg-btn--neutral', on: { click: onConnect } }, icon(ICON_CONNECT), 'Connect');
   connect.hidden = !options.clientConfig.showConnectButton;
-  const endSession = h('span');
+  const endSession = h('span', { class: 'mg-app-endSession' });
 
   let confirming = false;
   const showEndSession = () => {
@@ -137,32 +137,61 @@ function renderHeader(
       ? h('span', { class: 'mg-app-endSessionConfirm' },
         'End session?',
         h('button', {
-          class: 'mg-app-endSessionYes', disabled: isLoading,
+          class: 'mg-btn mg-btn--sm mg-ghost mg-btn--danger', disabled: isLoading,
           on: { click: () => { confirming = false; showEndSession(); void client.endSession(); } },
         }, 'Yes'),
-        h('button', { class: 'mg-app-endSessionNo', on: { click: () => { confirming = false; showEndSession(); } } }, 'No'))
+        h('button', {
+          class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral',
+          on: { click: () => { confirming = false; showEndSession(); } },
+        }, 'No'))
       : h('button', {
-        class: 'mg-app-endSessionBtn', disabled: isLoading,
+        class: 'mg-btn mg-ghost mg-btn--danger', disabled: isLoading,
         on: { click: () => { confirming = true; showEndSession(); } },
-      }, 'End session'));
+      }, icon(ICON_END), 'End session'));
   };
 
   watchAll(ctx, [(s) => s.isLoading, (s) => s.connected, (s) => s.allowedCommands, (s) => s.sessionId, (s) => s.connectivityBlockedError], () => {
     const { isLoading, connected, connectivityBlockedError } = store.get();
     spinner.hidden = !isLoading;
-    dot.className = ['mg-app-connDot', connected && 'mg-app-connDotOn'].filter(Boolean).join(' ');
-    dot.title = connected ? 'Connected' : 'Disconnected';
-    reset.hidden = !client.can('reload-xml');
+    conn.dataset.state = connected ? 'online' : 'offline';
+    conn.textContent = connected ? 'Online' : 'Offline';
+    // the server's allowed-commands (can) and the caller's categories (mayUse) must both allow a control
+    reset.hidden = !(client.can('reload-xml') && client.mayUse('restart'));
     reset.disabled = isLoading;
     connect.disabled = isLoading || connectDisabled();
     connect.title = connectDisabled() ? connectivityBlockedError?.message ?? '' : '';
     showEndSession();
   });
 
-  return h('header', { class: 'mg-app-header' },
-    h('button', { class: 'mg-app-optionsBtn', attrs: { 'aria-label': 'Open options' }, on: { click: onOptions } }, '☰ Options'),
-    h('div', { class: 'mg-app-headerRight' }, status, spinner, dot, reset, connect, endSession),
+  // the UI kit's header (magid-ui-kit.md §5.10), as magid-client-rct's App.tsx
+  return h('header', { class: 'mg-header mg-chrome' },
+    h('button', {
+      class: 'mg-btn mg-ghost mg-btn--neutral', attrs: { 'aria-haspopup': 'dialog' }, on: { click: onOptions },
+    }, icon(ICON_OPTIONS, 1.5), 'Options'),
+    conn, status, spinner,
+    h('div', { class: 'mg-header__actions' }, reset, connect, endSession),
   );
+}
+
+// The header's button icons (16×16, stroked in the button's colour), the same paths as rct's.
+const ICON_OPTIONS = ['M2 4h12M2 8h12M2 12h12'];
+const ICON_RESET = ['M13 8a5 5 0 1 1-1.5-3.55', 'M13 2.5v3h-3'];
+const ICON_CONNECT = ['M6 2v3M10 2v3', 'M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z', 'M8 11v3'];
+const ICON_END = ['M8 2v6', 'M4.6 4.6a5 5 0 1 0 6.8 0'];
+
+function icon(paths: string[], strokeWidth = 1.6): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  for (const [k, v] of Object.entries({
+    class: 'mg-btn__icon', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': String(strokeWidth),
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
+  })) svg.setAttribute(k, v);
+  for (const d of paths) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  }
+  return svg;
 }
 
 // Startup of the full chrome: the saved server, and the saved story when "Auto-load XML on startup" is on.

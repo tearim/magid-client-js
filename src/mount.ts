@@ -1,4 +1,5 @@
-import appCss from './styles/app.css?inline';
+import kitCss from './styles/magid-ui.css?inline';
+import componentCss from './styles/app.css?inline';
 import { createMagidInstance, type MagidHost } from './instance';
 import { resolveMountOptions, type MagidMountOptions } from './options';
 import { Scope } from './scope';
@@ -11,6 +12,9 @@ export interface MagidHandle {
 // The shadow root's own rules: the page's inherited styles (font, colour, …) stop at the border.
 const HOST_CSS = ':host { all: initial; display: block; position: relative; }';
 const APP_CSS_ATTR = 'data-magid-app-css';
+// the Magid UI kit first (tokens and mg- components), then the client's own rules, which may refine them
+const appCss = `${kitCss}
+${componentCss}`;
 
 let mountCount = 0;
 
