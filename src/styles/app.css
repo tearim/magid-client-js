@@ -81,7 +81,9 @@
   display: block;
 }
 
-.magid-common-button {
+/* The default story button, at zero specificity (:where): any rule of a story's own CSS wins, at rest and on
+   hover, so a story that shapes or colours its buttons isn't reshaped by these defaults on hover. */
+:where(.magid-common-button) {
   padding: 0.5rem 1.25rem;
   /* the theme's default story button (magid-ui-kit.md §5.3 fills, a slate edge); a story's CSS overrides it */
   background: var(--mg-btn-r1);
@@ -96,7 +98,7 @@
 }
 
 /* the kit's hover corner (magid-ui.css): the top-left grows, the accent blushes there; a story's CSS overrides it */
-.magid-common-button:hover:not(:disabled) {
+:where(.magid-common-button:hover:not(:disabled)) {
   background:
     radial-gradient(circle at -.5em -.5em, color-mix(in srgb, var(--mg-corner) 10%, transparent), transparent 2.6em) no-repeat,
     var(--mg-btn-h1);
