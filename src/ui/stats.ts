@@ -28,6 +28,11 @@ function fmtMs(ms: number): string {
   return rm ? `${hours}h ${rm}m` : `${hours}h`;
 }
 
+// a limit the server may withhold (-1)
+function fmtLimit(ms: number): string {
+  return ms < 0 ? '—' : fmtMs(ms);
+}
+
 function relTime(ts: number): string {
   const diff = Date.now() - ts;
   if (diff < 0) return `in ${fmtMs(-diff)}`;
@@ -114,7 +119,10 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
     const { sessionId } = magid.store.get();
     const myHash = sessionId !== null ? javaHashCode(sessionId) : null;
     const header = stats?.header;
-    const capacity = header ? header['session-count'] / header['session-max'] : 0;
+    // Below moderator the server withholds the limits: -1, and 0 for the next eviction (StorySessionManager.getStats).
+    const hasMax = !!header && header['session-max'] > 0;
+    const capacity = header && hasMax ? header['session-count'] / header['session-max'] : 0;
+    const hasEvict = !!header && header['session-next-evict'] > 0;
     const extraSessionKeys = stats
       ? Array.from(stats.sessions.reduce((acc, s) => {
         for (const k of Object.keys(s)) if (!KNOWN_SESSION_KEYS.has(k)) acc.add(k);
@@ -133,14 +141,18 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
     replaceChildren(content,
       error ? h('div', { class: 'mg-stats-errorBanner' }, error) : null,
       header ? h('div', { class: 'mg-stats-cards' },
-        card('Sessions', h('span', null, `${header['session-count']} `, h('span', { class: 'mg-stats-cardOf' }, `/ ${header['session-max']}`)),
-          `${(capacity * 100).toFixed(0)}% capacity`, capColorClass(capacity), undefined,
-          h('div', { class: 'mg-stats-capBar' },
-            h('div', { class: ['mg-stats-capFill', capColorClass(capacity)], style: { width: `${Math.min(capacity * 100, 100).toFixed(1)}%` } }))),
-        card('Session TTL', fmtMs(header['session-ttl']), 'idle timeout'),
-        card('Short-lived TTL', fmtMs(header['session-short-ttl']), 'for unauthenticated'),
-        card('Next Eviction', relTime(header['session-next-evict']), new Date(header['session-next-evict']).toLocaleTimeString(),
-          undefined, header['session-next-evict-explanation']),
+        hasMax
+          ? card('Sessions', h('span', null, `${header['session-count']} `, h('span', { class: 'mg-stats-cardOf' }, `/ ${header['session-max']}`)),
+            `${(capacity * 100).toFixed(0)}% capacity`, capColorClass(capacity), undefined,
+            h('div', { class: 'mg-stats-capBar' },
+              h('div', { class: ['mg-stats-capFill', capColorClass(capacity)], style: { width: `${Math.min(capacity * 100, 100).toFixed(1)}%` } })))
+          : card('Sessions', String(header['session-count']), 'limit shown to moderators'),
+        card('Session TTL', fmtLimit(header['session-ttl']), header['session-ttl'] < 0 ? 'shown to moderators' : 'idle timeout'),
+        card('Short-lived TTL', fmtLimit(header['session-short-ttl']), header['session-short-ttl'] < 0 ? 'shown to moderators' : 'for unauthenticated'),
+        hasEvict
+          ? card('Next Eviction', relTime(header['session-next-evict']), new Date(header['session-next-evict']).toLocaleTimeString(),
+            undefined, header['session-next-evict-explanation'])
+          : card('Next Eviction', '—', hasMax ? 'none scheduled' : 'shown to moderators'),
       ) : null,
       extraHeader.length > 0 ? h('div', { class: 'mg-stats-section' },
         h('div', { class: 'mg-stats-sectionTitle' }, 'Additional server info'),
