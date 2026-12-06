@@ -10,7 +10,7 @@ rendering, same options, same embedding API, same look.
 
 ## What it does
 
-- **Full app:** welcome page, server lobby, header (Options, status, Reset server, Connect, End session), Options dialog
+- **Full app:** welcome page, server lobby, header (Options, status, Restart story, Connect (Refresh while there is a session), End session), Options dialog
   (server address with history, story XML selection, startup auto-load, timeline toggles, music volume), Server Stats
   dashboard, toasts.
 - **Story rendering:** narrations typed out over their `DCSTP_` timelines and typing classes (`type-by-letter-…`,

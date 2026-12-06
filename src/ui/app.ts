@@ -141,10 +141,11 @@ function renderHeader(
   const spinner = h('span', { class: 'mg-app-spinner', attrs: { 'aria-label': 'Loading' } });
   const conn = h('span', { class: 'mg-status mg-header__status', attrs: { role: 'status' } });
   const reset = h('button', {
-    class: 'mg-btn mg-ghost mg-btn--warm', title: 'Reload the XML and restart the story from the beginning',
+    class: 'mg-btn mg-ghost mg-btn--warm', title: "Load the story's file again and start it from the beginning",
     on: { click: async () => { await client.resetStory(); await client.send(''); } },
-  }, icon(ICON_RESET), 'Reset server');
-  const connect = h('button', { class: 'mg-btn mg-ghost mg-btn--neutral', on: { click: onConnect } }, icon(ICON_CONNECT), 'Connect');
+  }, icon(ICON_RESTART), 'Restart story');
+  // with a session it fetches the current scene again; without one it opens one (the server lobby)
+  const connect = h('button', { class: 'mg-btn mg-ghost mg-btn--neutral', on: { click: onConnect } });
   connect.hidden = !options.clientConfig.showConnectButton;
   const endSession = h('span', { class: 'mg-app-endSession' });
 
@@ -177,8 +178,11 @@ function renderHeader(
     // the server's allowed-commands (can) and the caller's categories (mayUse) must both allow a control
     reset.hidden = !(client.can('reload-xml') && client.mayUse('restart'));
     reset.disabled = isLoading;
+    const { sessionId } = store.get();
+    replaceChildren(connect, ...(sessionId ? [icon(ICON_REFRESH), 'Refresh'] : [icon(ICON_CONNECT), 'Connect']));
     connect.disabled = isLoading || connectDisabled();
-    connect.title = connectDisabled() ? connectivityBlockedError?.message ?? '' : '';
+    connect.title = connectDisabled() ? connectivityBlockedError?.message ?? ''
+      : sessionId ? 'Fetch the current scene again' : '';
     showEndSession();
   });
 
@@ -194,7 +198,8 @@ function renderHeader(
 
 // The header's button icons (16×16, stroked in the button's colour), the same paths as rct's.
 const ICON_OPTIONS = ['M2 4h12M2 8h12M2 12h12'];
-const ICON_RESET = ['M13 8a5 5 0 1 1-1.5-3.55', 'M13 2.5v3h-3'];
+const ICON_RESTART = ['M4 3v10', 'M12.5 3.5 6.5 8l6 4.5z'];
+const ICON_REFRESH = ['M13 8a5 5 0 1 1-1.5-3.55', 'M13 2.5v3h-3'];
 const ICON_CONNECT = ['M6 2v3M10 2v3', 'M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z', 'M8 11v3'];
 const ICON_END = ['M8 2v6', 'M4.6 4.6a5 5 0 1 0 6.8 0'];
 
