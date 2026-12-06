@@ -29,27 +29,30 @@ export function renderApp(ctx: Ctx): HTMLElement {
   watch(ctx, (s) => s.error, (error) => { if (error) showMessage(error); });
 
   const connectDisabled = () => !!store.get().connectivityBlockedError && !prefs.getBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY);
+  // Connect: without a session, a new one opens on the server lobby, where the player picks the story (the server's
+  // first scene waits behind it); with one, the current scene is fetched again.
+  const connect = () => {
+    prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
+    if (!store.get().sessionId) magid.enterLobby();
+    void client.send('');
+  };
   const handleConnect = () => {
     if (!store.get().baseUrl) openOptions(true);
-    else void client.send('');
+    else connect();
   };
 
-  // A remembered server (welcome page): connect to it, and with `story` arm that story again.
-  const connectTo = async (url: string, story?: string) => {
+  // A remembered server (client lobby): connect to it.
+  const connectTo = (url: string) => {
     prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
     client.setBaseUrl(url);
-    await client.send('');
-    if (story && await magid.selectStory(story)) {
-      prefs.set(PREF_KEYS.STORY_XML, story);
-      await client.send('');
-    }
+    connect();
   };
 
   // The menu's classes (implied ones too) also go on <main>, as story CSS expects.
   const main = h('main', { class: 'mg-app-main' });
-  watchAll(ctx, [(s) => s.menuClass, (s) => s.envVars], () => {
-    const { menuClass, envVars } = store.get();
-    main.className = ['mg-app-main', applyImpliedClasses(menuClass, envVars)].filter(Boolean).join(' ');
+  watchAll(ctx, [(s) => s.menuClass, (s) => s.envVars, (s) => s.lobby], () => {
+    const { menuClass, envVars, lobby } = store.get();
+    main.className = ['mg-app-main', !lobby && applyImpliedClasses(menuClass, envVars)].filter(Boolean).join(' ');
   });
 
   const banner = h('div', { class: 'mg-app-blockedBanner', attrs: { role: 'alert' } });
@@ -72,7 +75,8 @@ export function renderApp(ctx: Ctx): HTMLElement {
   // The screen is rebuilt when what it shows changes: a new batch of elements (every response), or another page.
   let screen: Ctx | undefined;
   const screenKey = (s: MagidState): ParsedElement[] | string =>
-    s.elements.length > 0 ? s.elements
+    s.lobby && s.serverConnected && options.chrome !== 'story' ? 'lobby'
+    : s.elements.length > 0 ? s.elements
       : s.isLoading ? 'none'
         : options.chrome === 'story' ? 'status'
           : `${s.serverConnected ? 'lobby' : 'welcome'}:${connectDisabled()}`;
@@ -84,7 +88,7 @@ export function renderApp(ctx: Ctx): HTMLElement {
       content = typeof key !== 'string' ? renderMagidRoot(screen, key)
         : key === 'none' ? null
           : key === 'status' ? storyStatus(screen)
-            : key.startsWith('lobby') ? renderLobbyPage(screen, handleConnect, connectDisabled())
+            : key.startsWith('lobby') ? renderLobbyPage(screen)
               : renderWelcomePage(screen, handleConnect, () => openOptions(), connectDisabled(), connectTo);
     } catch (e) {
       // A renderer bug must not break the client's state updates; show what is known instead of nothing.
@@ -153,7 +157,7 @@ function renderHeader(
         'End session?',
         h('button', {
           class: 'mg-btn mg-btn--sm mg-ghost mg-btn--danger', disabled: isLoading,
-          on: { click: () => { confirming = false; showEndSession(); void client.endSession(); } },
+          on: { click: () => { confirming = false; showEndSession(); void ctx.magid.endSession(); } },
         }, 'Yes'),
         h('button', {
           class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral',
@@ -213,6 +217,8 @@ function icon(paths: string[], strokeWidth = 1.6): SVGSVGElement {
 function startApp(ctx: Ctx, showMessage: (text: string) => void): void {
   const { client, prefs, options } = ctx.magid;
   client.setBaseUrl(prefs.get(PREF_KEYS.SERVER_ADDRESS, options.baseUrl ?? DEFAULT_SERVER));
+  // After End session the client opens no session by itself: the welcome page waits for Connect.
+  if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) return;
   void (async () => {
     const armXml = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
     const storyXml = prefs.get(PREF_KEYS.STORY_XML);

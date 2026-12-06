@@ -42,13 +42,23 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
       },
     },
   }, '↻');
-  const arm = h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', on: { click: () => void armXml() } }, 'Arm XML');
+  // Arm sets the story in the current session (it shows with the next scene); ▶ Begin connects if needed, arms it and
+  // starts it
+  const arm = h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: () => void armXml() } }, 'Arm');
+  const begin = h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', on: { click: () => void beginXml() } }, '▶ Begin');
+  const notConnected = h('p', { class: 'mg-field__hint' }, 'Not connected: ▶ Begin connects first.');
+  let busy = false;
   const activeHint = h('p', { class: 'mg-field__hint' });
   const showXml = () => {
-    arm.disabled = !selectedXml;
+    const hasSession = !!magid.store.get().sessionId;
+    arm.disabled = !selectedXml || busy || !hasSession;
+    arm.title = hasSession ? '' : 'Not connected: ▶ Begin connects first';
+    begin.disabled = !selectedXml || busy;
+    notConnected.hidden = hasSession;
     activeHint.hidden = !selectedXml;
     activeHint.textContent = `Active XML: ${selectedXml}`;
   };
+  watch(ctx, (s) => s.sessionId, () => showXml());
   watch(ctx, (s) => s.xmlList, (xmlList) => {
     replaceChildren(xmlSelect,
       h('option', { value: '' }, '— none —'),
@@ -58,15 +68,19 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   });
   showXml();
 
+  const setBusy = (on: boolean) => {
+    busy = on;
+    arm.textContent = on ? 'Arming…' : 'Arm';
+    showXml();
+  };
+
   const armXml = async () => {
     if (!selectedXml) return;
-    arm.disabled = true;
-    arm.textContent = 'Arming…';
+    setBusy(true);
     try {
       if (!(await magid.selectStory(selectedXml))) {
         // Server rejected the XML (e.g. a parse error) — the message/block state is already shown; stay open.
-        arm.disabled = false;
-        arm.textContent = 'Arm XML';
+        setBusy(false);
         return;
       }
       prefs.set(PREF_KEYS.STORY_XML, selectedXml);
@@ -76,8 +90,22 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
       props.onClose();
     } catch {
       props.onMessage('Failed to arm XML');
-      arm.disabled = false;
-      arm.textContent = 'Arm XML';
+      setBusy(false);
+    }
+  };
+
+  // ▶ Begin: connect if needed, arm the story and show it (the instance's beginStory)
+  const beginXml = async () => {
+    if (!selectedXml) return;
+    setBusy(true);
+    try {
+      if (!(await magid.beginStory(selectedXml))) { setBusy(false); return; }
+      const entry = magid.store.get().xmlList.find((x) => x.path === selectedXml);
+      props.onMessage(`Story begun: ${entry?.name || selectedXml.split(/[\\/]/).pop() || selectedXml}`);
+      props.onClose();
+    } catch {
+      props.onMessage('Failed to begin the story');
+      setBusy(false);
     }
   };
 
@@ -137,7 +165,9 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
         h('label', { class: 'mg-field__label', attrs: { for: 'mg-xml' } }, 'Story XML'),
         refresh,
       ),
-      h('div', { class: 'mg-row' }, xmlSelect, arm),
+      xmlSelect,
+      h('div', { class: 'mg-row' }, arm, begin),
+      notConnected,
     ),
     activeHint,
     startupArm.row,

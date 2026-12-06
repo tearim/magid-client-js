@@ -23,6 +23,8 @@ export const PREF_KEYS = {
   VIEWPORT_IGNORE_MAXIMIZE:   'viewport.ignoremaximization',
   DEBUG_ALWAYS_ALLOW_CONNECTIVITY: 'debug.alwaysallowconnectivity',
   MUSIC_VOLUME:               'music.volume',
+  // The player pressed End session: no connect at startup until they connect again.
+  SESSION_ENDED:              'session.ended',
   // Session id / file request token are persisted by @magiden/client-core (STORAGE_KEYS) through these prefs.
 } as const;
 

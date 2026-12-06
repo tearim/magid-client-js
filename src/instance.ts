@@ -16,7 +16,11 @@ export interface Toast {
   message: string;
 }
 
-export type MagidState = MagidClientState & { toasts: Toast[] };
+export type MagidState = MagidClientState & {
+  toasts: Toast[];
+  // The server lobby is shown (a story is to be chosen); the session's scene, if any, waits behind it.
+  lobby: boolean;
+};
 
 // Where an instance's page-level effects go. The full app aims them at the page; an embedded instance at its element.
 export interface MagidHost {
@@ -42,8 +46,16 @@ export interface MagidInstance {
   host: MagidHost;
   // A reply to the story (button, `update-symbol`, '' for the current menu); the core sends it as `cmd=story-reply`.
   send(reply: string): Promise<void>;
-  // Arms a story (set-xml); one armed on a server is remembered with it (the welcome page offers to reload it).
+  // Arms a story (set-xml) in the current session; it shows with the next command. Needs a session. One armed on a
+  // server is remembered with it (the server lobby lists the last ones played).
   selectStory(xmlPath: string): Promise<boolean>;
+  // Begins a story as the player chose it: opens a session if there is none, arms `xmlPath` (none: the story the server
+  // started with) and shows it, leaving the server lobby. False when the story couldn't be armed.
+  beginStory(xmlPath?: string): Promise<boolean>;
+  // Holds a new session's first scene back and shows the server lobby instead, until a story is begun.
+  enterLobby(): void;
+  // Ends the session; the client then opens no new one by itself (no startup connect) until the player connects.
+  endSession(): Promise<void>;
   addToast(message: string): void;
   dismissToast(id: string): void;
   dispose(): void;
@@ -61,8 +73,17 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     // Streamed texts (the core's streams.ts): a server without them ignores the request and sends whole texts.
     streams: true,
   });
-  const store = createStore<MagidState>({ ...client.getState(), toasts: [] });
+  const store = createStore<MagidState>({ ...client.getState(), toasts: [], lobby: false });
   const urlHistory = createUrlHistory(prefs);
+  const selectStory = async (xmlPath: string) => {
+    const ok = await client.selectStory(xmlPath);
+    if (ok) {
+      const { baseUrl, xmlList } = client.getState();
+      const entry = Array.isArray(xmlList) ? xmlList.find((x) => x.path === xmlPath) : undefined;
+      urlHistory.addStory(baseUrl, xmlPath, entry?.name || undefined);
+    }
+    return ok;
+  };
 
   const addToast = (message: string) => {
     store.set({ toasts: [...store.get().toasts, { id: `toast-${++toastCount}`, message }] });
@@ -90,17 +111,23 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     options,
     host,
     send: (reply) => client.send(reply),
-    // Without a session (after End session) the core's set-xml fails ("Cannot synchronize", magid-client-core
-    // OPEN-ISSUES), so a session is opened first, as the startup and the welcome page's cards do.
-    selectStory: async (xmlPath) => {
+    selectStory,
+    beginStory: async (xmlPath) => {
+      prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
       if (!client.getState().sessionId) await client.send('');
-      const ok = await client.selectStory(xmlPath);
-      if (ok) {
-        const { baseUrl, xmlList } = client.getState();
-        const entry = Array.isArray(xmlList) ? xmlList.find((x) => x.path === xmlPath) : undefined;
-        urlHistory.addStory(baseUrl, xmlPath, entry?.name || undefined);
+      if (xmlPath) {
+        if (!await selectStory(xmlPath)) return false;
+        prefs.set(PREF_KEYS.STORY_XML, xmlPath);
+        await client.send('');
       }
-      return ok;
+      store.set({ lobby: false });
+      return true;
+    },
+    enterLobby: () => store.set({ lobby: true }),
+    endSession: async () => {
+      await client.endSession();
+      prefs.setBoolean(PREF_KEYS.SESSION_ENDED, true);
+      store.set({ lobby: false });
     },
     addToast,
     dismissToast: (id) => store.set({ toasts: store.get().toasts.filter((t) => t.id !== id) }),

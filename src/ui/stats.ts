@@ -167,7 +167,7 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
             h('thead', null, h('tr', null,
               ...['UID', 'Story file', 'Role', 'Type', 'Commands', 'File reqs', 'Last active', ...extraSessionKeys, ''].map((t) => h('th', null, t)))),
             h('tbody', null, ...stats.sessions.map((s) => renderSessionRow(s, extraSessionKeys, myHash !== null && s['uid-hash'] === myHash,
-              async () => { await magid.client.endSession(); onClose(); }))),
+              async () => { await magid.endSession(); onClose(); }))),
           )),
       ) : null,
       updatedAt ? h('div', { class: 'mg-stats-footer' }, `Last updated: ${updatedAt.toLocaleTimeString()}`) : null,

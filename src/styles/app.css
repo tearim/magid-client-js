@@ -275,8 +275,8 @@
   line-height: 1.5;
 }
 
-/* servers connected to before, each in its own quiet hue, with the stories last played there below it; the actions
-   of a card show on hover or keyboard focus (always where there is no hover) */
+/* the client lobby: servers connected to before, each in its own quiet hue; a card's Connect shows on hover or
+   keyboard focus (always where there is no hover). Their stories are listed in the server lobby. */
 .mg-welcome-servers {
   list-style: none;
   margin: 0;
@@ -284,58 +284,39 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--mg-space-4);
-  align-items: start;
+  gap: var(--mg-space-3);
 }
 
-.mg-welcome-serverGroup { display: flex; flex-direction: column; gap: var(--mg-space-2); }
-
-.mg-welcome-server, .mg-welcome-story {
+.mg-welcome-server {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--mg-space-2);
+  padding: var(--mg-space-3) var(--mg-space-4);
   text-align: left;
 }
-.mg-welcome-server { padding: var(--mg-space-3) var(--mg-space-4); }
 .mg-welcome-server:hover, .mg-welcome-server:focus-within { border-color: var(--c); }
 
-.mg-welcome-stories {
-  list-style: none;
-  margin: 0 0 0 var(--mg-space-4);
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mg-space-2);
-}
-.mg-welcome-story {
-  padding: var(--mg-space-2) var(--mg-space-3);
-  border-left: 2px solid color-mix(in srgb, var(--c) var(--mg-cat-border), var(--mg-line));
-}
-.mg-welcome-story:hover, .mg-welcome-story:focus-within { border-color: var(--mg-action); border-left-color: var(--c); }
-
-.mg-welcome-serverName, .mg-welcome-storyName {
+.mg-welcome-serverName {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--mg-space-2);
   font-family: var(--mg-font-serif);
+  font-size: var(--mg-fs-lg);
   line-height: 1.2;
   color: var(--mg-text-strong);
   overflow-wrap: anywhere;
 }
-.mg-welcome-serverName { font-size: var(--mg-fs-lg); }
-.mg-welcome-storyName  { font-size: var(--mg-fs-md); }
 
-/* the host and the story file: quiet at rest, a little larger and clearer on hover */
-.mg-welcome-serverHost, .mg-welcome-storyFile {
+/* the host: quiet at rest, a little larger and clearer on hover */
+.mg-welcome-serverHost {
   font-family: var(--mg-font-mono);
   font-size: var(--mg-fs-xs);
   color: var(--mg-text-muted);
   transition: font-size var(--mg-dur-quick) var(--mg-ease), color var(--mg-dur-quick) var(--mg-ease);
 }
-.mg-welcome-server:is(:hover, :focus-within) .mg-welcome-serverHost,
-.mg-welcome-story:is(:hover, :focus-within) .mg-welcome-storyFile { font-size: .8125rem; color: var(--t); }
+.mg-welcome-server:is(:hover, :focus-within) .mg-welcome-serverHost { font-size: .8125rem; color: var(--t); }
 
 .mg-welcome-actions {
   display: flex;
@@ -344,7 +325,7 @@
   opacity: 0;          /* not visibility: the buttons stay reachable by Tab, and focusing one shows them */
   transition: opacity var(--mg-dur-quick) var(--mg-ease);
 }
-:is(.mg-welcome-server, .mg-welcome-story):is(:hover, :focus-within) .mg-welcome-actions { opacity: 1; }
+.mg-welcome-server:is(:hover, :focus-within) .mg-welcome-actions { opacity: 1; }
 @media (hover: none) {
   .mg-welcome-actions { opacity: 1; }
 }
@@ -356,30 +337,32 @@
 }
 
 /* ---- ServerLobbyPage ---- */
-/* The server lobby: who the server is and how many stories it has (magid-ui-kit.md: a card, serif name, the story
-   count as a key number in Crimson). Colours from the theme's tokens only. */
+/* The server lobby: who the server is (a card in the server's hue, as in the client lobby), then the stories to
+   begin there, as cards whose ▶ Begin shows on hover or keyboard focus (always where there is no hover). Colours
+   from the theme's tokens only. */
 .mg-lobby-root {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: var(--mg-space-5);
   padding: var(--mg-space-6) var(--mg-gutter);
+  font-family: var(--mg-font-sans);
 }
 
 .mg-lobby-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--mg-space-4);
+  gap: var(--mg-space-3);
   width: 100%;
   max-width: var(--mg-modal-max);
-  padding: var(--mg-space-6) var(--mg-space-5);
+  padding: var(--mg-space-5);
   text-align: center;
-  font-family: var(--mg-font-sans);
 }
 
-.mg-lobby-logo { width: 120px; max-width: 40%; }
-.mg-lobby-icon { width: 80px; height: 80px; object-fit: contain; }
+.mg-lobby-logo { width: 96px; max-width: 30%; }
+.mg-lobby-icon { width: 72px; height: 72px; object-fit: contain; }
 
 .mg-lobby-nameRow { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: var(--mg-space-2); }
 .mg-lobby-name {
@@ -390,21 +373,78 @@
   font-weight: 600;
   color: var(--mg-text-strong);
 }
-
 .mg-lobby-description { margin: 0; color: var(--mg-text-muted); line-height: 1.6; }
 
-.mg-lobby-divider { width: 100%; border: 0; border-top: 1px solid var(--mg-line); margin: 0; }
-
-.mg-lobby-storyInfo { margin: 0; color: var(--mg-text); }
+.mg-lobby-section { width: 100%; max-width: var(--mg-modal-max); display: flex; flex-direction: column; gap: var(--mg-space-2); }
+.mg-lobby-sectionTitle {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--mg-space-2);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: var(--mg-label-tracking);
+  text-transform: uppercase;
+  color: var(--mg-text-muted);
+}
 .mg-lobby-storyCount {
   font-family: var(--mg-font-serif);
-  font-size: var(--mg-fs-xl);      /* ≥ 24px: Crimson is allowed for a key number in both themes (§1.3) */
-  font-weight: 600;
+  font-size: var(--mg-fs-md);
+  letter-spacing: 0;
   color: var(--mg-crimson);
 }
 
+.mg-lobby-stories {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--mg-space-2);
+}
+
+.mg-lobby-story {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mg-space-2);
+  padding: var(--mg-space-2) var(--mg-space-3);
+  text-align: left;
+}
+.mg-lobby-story:hover, .mg-lobby-story:focus-within { border-color: var(--mg-action); }
+
+.mg-lobby-storyName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--mg-font-serif);
+  font-size: var(--mg-fs-md);
+  line-height: 1.2;
+  color: var(--mg-text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* the file: quiet at rest, a little larger and clearer on hover */
+.mg-lobby-storyFile {
+  font-family: var(--mg-font-mono);
+  font-size: var(--mg-fs-xs);
+  color: var(--mg-text-muted);
+  transition: font-size var(--mg-dur-quick) var(--mg-ease), color var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-lobby-story:is(:hover, :focus-within) .mg-lobby-storyFile { font-size: .8125rem; color: var(--mg-text); }
+
+.mg-lobby-actions {
+  display: flex;
+  gap: var(--mg-space-2);
+  opacity: 0;          /* not visibility: the button stays reachable by Tab, and focusing it shows it */
+  transition: opacity var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-lobby-story:is(:hover, :focus-within) .mg-lobby-actions { opacity: 1; }
+@media (hover: none) {
+  .mg-lobby-actions { opacity: 1; }
+}
+
 .mg-lobby-noStories { margin: 0; color: var(--mg-text-muted); }
-.mg-lobby-hint { margin: 0; font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }
 
 /* ---- ToastContainer ---- */
 .mg-toast-container {

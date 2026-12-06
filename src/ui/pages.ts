@@ -1,4 +1,4 @@
-import { h, replaceChildren } from '../dom/h';
+import { h, replaceChildren, type Child } from '../dom/h';
 import { watchAll, type Ctx } from '../render/common';
 import { magidLogo } from './logo';
 import { serverTints } from './serverTints';
@@ -16,43 +16,29 @@ function hostOf(url: string): string {
   }
 }
 
-// The welcome page (no server session yet) and the server lobby (a session, no story scene yet), on the UI kit as
+// The client lobby (welcome page: the servers) and the server lobby (the stories to begin there), on the UI kit as
 // magid-client-rct's WelcomePage and ServerLobbyPage.
 
 export function renderWelcomePage(
   ctx: Ctx, onConnect: () => void, onOptions: () => void, connectDisabled: boolean,
-  connectTo?: (url: string, story?: string) => Promise<void>,
+  connectTo?: (url: string) => void,
 ): HTMLElement {
-  // servers connected to before, each in its own quiet hue, with the stories last played there below it (a "Default
-  // story" card when none); a card's actions show on hover or keyboard focus (always on touch screens)
+  // servers connected to before, each in its own quiet hue; a card's Connect shows on hover or keyboard focus (always
+  // on touch screens). Their stories are listed in the server lobby.
   const servers = ctx.magid.urlHistory.entries();
   const tints = serverTints(servers.map((server) => server.url));
-  const button = (cls: string, text: string, aria: string, click: () => void) => h('button', {
-    type: 'button', class: `mg-btn mg-btn--sm mg-ghost ${cls}`, disabled: connectDisabled,
-    attrs: { 'aria-label': aria }, on: { click },
-  }, text);
   const serverList = servers.length > 0 && connectTo
     ? h('ul', { class: 'mg-welcome-servers', attrs: { 'aria-label': 'Servers you connected to before' } },
-      ...servers.map(({ url, name, stories }, i) => {
+      ...servers.map(({ url, name }, i) => {
         const label = name ?? hostOf(url);
-        const cat = String(tints[i]);
-        return h('li', { class: 'mg-tint mg-welcome-serverGroup', attrs: { 'data-cat': cat } },
-          h('div', { class: 'mg-card mg-card--hover mg-tint mg-welcome-server', attrs: { 'data-cat': cat } },
-            h('span', { class: 'mg-welcome-serverName' }, label,
-              name ? h('span', { class: 'mg-welcome-serverHost' }, `@${hostOf(url)}`) : null),
-            h('span', { class: 'mg-welcome-actions' },
-              button('mg-btn--neutral', 'Connect', `Connect to ${label}`, () => void connectTo(url))),
-          ),
-          h('ul', { class: 'mg-welcome-stories', attrs: { 'aria-label': `Stories played on ${label}` } },
-            ...(stories.length > 0 ? stories : [null]).map((story) => {
-              const title = story ? story.name || fileName(story.path) : 'Default story';
-              return h('li', { class: 'mg-card mg-card--hover mg-welcome-story' },
-                h('span', { class: 'mg-welcome-storyName' }, title,
-                  h('span', { class: 'mg-welcome-storyFile' }, story ? story.path : 'the one the server starts with')),
-                h('span', { class: 'mg-welcome-actions' },
-                  button('mg-btn--confirm', 'Play', `Play ${title} on ${label}`, () => void connectTo(url, story?.path))),
-              );
-            })),
+        return h('li', { class: 'mg-card mg-card--hover mg-tint mg-welcome-server', attrs: { 'data-cat': String(tints[i]) } },
+          h('span', { class: 'mg-welcome-serverName' }, label,
+            name ? h('span', { class: 'mg-welcome-serverHost' }, `@${hostOf(url)}`) : null),
+          h('span', { class: 'mg-welcome-actions' },
+            h('button', {
+              type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', disabled: connectDisabled,
+              attrs: { 'aria-label': `Connect to ${label}` }, on: { click: () => connectTo(url) },
+            }, 'Connect')),
         );
       }))
     : null;
@@ -86,37 +72,70 @@ export function renderWelcomePage(
   return h('div', { class: 'mg-welcome-root mg-chrome' }, card);
 }
 
-export function renderLobbyPage(ctx: Ctx, onConnect: () => void, connectDisabled: boolean): HTMLElement {
-  const card = h('div', { class: 'mg-card mg-lobby-card' });
+// One story: its name and file; ▶ Begin shows on hover and keyboard focus (always on touch screens).
+function storyCard(title: string, detail: string, onBegin: () => void, disabled: boolean): HTMLElement {
+  return h('li', { class: 'mg-card mg-card--hover mg-lobby-story' },
+    h('span', { class: 'mg-lobby-storyName' }, title, h('span', { class: 'mg-lobby-storyFile' }, detail)),
+    h('span', { class: 'mg-lobby-actions' },
+      h('button', {
+        type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', disabled,
+        attrs: { 'aria-label': `Begin ${title}` }, on: { click: onBegin },
+      }, '▶ Begin')),
+  );
+}
+
+// The server lobby: who the server is, and the stories to begin there: the one the server starts with, the last five
+// played on it, then all it lists (the last two only where the player may choose a story). A new session waits here;
+// its first scene shows when the player begins the default story.
+export function renderLobbyPage(ctx: Ctx): HTMLElement {
+  const { magid } = ctx;
+  const root = h('div', { class: 'mg-lobby-root mg-chrome' });
+  const section = (id: string, title: Child[], ...content: Child[]) =>
+    h('section', { class: 'mg-lobby-section', attrs: { 'aria-labelledby': id } },
+      h('h2', { id, class: 'mg-lobby-sectionTitle' }, ...title), ...content);
   watchAll(ctx, [
-    (s) => s.sessionId, (s) => s.serverName, (s) => s.serverVersion, (s) => s.serverDescription, (s) => s.serverIcon,
-    (s) => s.xmlList,
+    (s) => s.baseUrl, (s) => s.serverName, (s) => s.serverVersion, (s) => s.serverDescription, (s) => s.serverIcon,
+    (s) => s.xmlList, (s) => s.isLoading, (s) => s.allowedCommands,
   ], () => {
-    const { sessionId, serverName, serverVersion, serverDescription, serverIcon, xmlList } = ctx.magid.store.get();
-    const storyCount = Array.isArray(xmlList) ? xmlList.length : 0;
-    replaceChildren(card,
-      serverIcon
-        ? h('img', { src: serverIcon, class: 'mg-lobby-icon', alt: '', attrs: { 'aria-hidden': 'true' } })
-        : magidLogo('plain', 'mg-lobby-logo'),
-      h('div', { class: 'mg-lobby-nameRow' },
-        h('h1', { class: 'mg-lobby-name' }, serverName ?? 'Magid Server'),
-        serverVersion ? h('span', { class: 'mg-badge' }, `v${serverVersion}`) : null,
+    const { baseUrl, serverName, serverVersion, serverDescription, serverIcon, xmlList, isLoading } = magid.store.get();
+    const canChoose = magid.client.can('set-xml') && magid.client.mayUse('choose-story');
+    const servers = magid.urlHistory.entries();
+    const here = servers.findIndex((server) => server.url === baseUrl);
+    const tint = here >= 0 ? serverTints(servers.map((server) => server.url))[here] : undefined;
+    const played = here >= 0 ? servers[here].stories : [];
+    const stories = Array.isArray(xmlList) ? xmlList : [];
+    const begin = (path?: string) => () => void magid.beginStory(path);
+
+    replaceChildren(root,
+      h('div', {
+        class: ['mg-card', tint !== undefined && 'mg-tint', 'mg-lobby-card'],
+        attrs: { 'data-cat': tint !== undefined ? String(tint) : undefined },
+      },
+        serverIcon
+          ? h('img', { src: serverIcon, class: 'mg-lobby-icon', alt: '', attrs: { 'aria-hidden': 'true' } })
+          : magidLogo('plain', 'mg-lobby-logo'),
+        h('div', { class: 'mg-lobby-nameRow' },
+          h('h1', { class: 'mg-lobby-name' }, serverName ?? 'Magid Server'),
+          serverVersion ? h('span', { class: 'mg-badge' }, `v${serverVersion}`) : null,
+        ),
+        serverDescription ? h('p', { class: 'mg-lobby-description' }, serverDescription) : null,
       ),
-      serverDescription ? h('p', { class: 'mg-lobby-description' }, serverDescription) : null,
-      h('hr', { class: 'mg-lobby-divider' }),
-      storyCount > 0
-        ? h('p', { class: 'mg-lobby-storyInfo' },
-          h('span', { class: 'mg-lobby-storyCount' }, String(storyCount)),
-          ` ${storyCount === 1 ? 'story' : 'stories'} available`)
-        : h('p', { class: 'mg-lobby-noStories' }, 'This server unfortunately does not have any stories.'),
-      // Connect only when no session is active; with one, a hint.
-      !sessionId
-        ? h('button', { class: 'mg-btn mg-ghost mg-btn--neutral', disabled: connectDisabled, on: { click: onConnect } }, 'Connect')
+      section('mg-lobby-start', ['Begin'],
+        h('ul', { class: 'mg-lobby-stories' },
+          storyCard('Default story', 'the one the server starts with', begin(), isLoading))),
+      canChoose && played.length > 0
+        ? section('mg-lobby-played', ['Last played'],
+          h('ul', { class: 'mg-lobby-stories' },
+            ...played.map((story) => storyCard(story.name || fileName(story.path), story.path, begin(story.path), isLoading))))
         : null,
-      sessionId && storyCount > 0
-        ? h('p', { class: 'mg-lobby-hint' }, 'Open ', h('strong', null, 'Options'), ' to select and arm a story.')
+      canChoose
+        ? section('mg-lobby-all', ['All stories ', h('span', { class: 'mg-lobby-storyCount' }, String(stories.length))],
+          stories.length > 0
+            ? h('ul', { class: 'mg-lobby-stories' },
+              ...stories.map((story) => storyCard(story.name || fileName(story.path), story.path, begin(story.path), isLoading)))
+            : h('p', { class: 'mg-lobby-noStories' }, 'This server lists no stories.'))
         : null,
     );
   });
-  return h('div', { class: 'mg-lobby-root mg-chrome' }, card);
+  return root;
 }
