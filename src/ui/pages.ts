@@ -4,7 +4,7 @@ import { magidLogo } from './logo';
 import { serverTints } from './serverTints';
 
 function fileName(path: string): string {
-  return path.split(/[\/]/).pop() || path;
+  return path.split(/[\\/]/).pop() || path;
 }
 
 // "host:port" of an absolute address; a relative one (a proxy path such as /magid) as it is
