@@ -32,9 +32,11 @@ npm install           # see below if it fails with "Cannot read properties of nu
 npm run dev           # full app at /, embedding example at /examples/embed.html
 npm run build         # dist/
 npm run build:embed   # dist-embed/magid-embed.js (one ES module, CSS inlined)
-npm test              # vitest + jsdom
+npm test              # vitest + jsdom, through scripts/vitest.mjs (see below)
 npm run typecheck && npm run lint
 ```
+
+`npm test` starts Vitest through `scripts/vitest.mjs`, from the project's real path: a terminal on Windows may spell the drive `c:\`, and Vitest started there directly (`npx vitest`, an IDE runner) loads itself twice and fails every suite ("reading 'config'"). Use `npm test -- <args>` to pass arguments.
 
 npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edgesOut`). With the committed
 `package-lock.json` a plain `npm install` works; to change devDependencies, run the install with a newer npm:
@@ -58,8 +60,9 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
   `detached.ts` (`DETACHED_ELEMENT_RENDERERS`, `INPUT_TYPES`: add new types there), `stream.ts` (streamed texts: the
   core's `stream` nodes as one reused span per stream, plain text kept current from `state.streams`; classes from the core's `streamClassName`, as rct's `StreamText`; the instance's client runs with `streams: true` and `dispose()` closes the connection). Typed texts re-render their DOM on
   every typing step; detached elements and images are built once and reused, so inputs keep focus and state.
-- `ui/`: the app around the story: `app.ts` (shell, header, screens, startup, story-only chrome), `pages.ts` (welcome,
-  lobby), `options.ts`, `stats.ts`, `toasts.ts`. The screen is rebuilt per batch of elements (the core clears them while
+- `ui/`: the app around the story: `app.ts` (shell, header, screens, startup, story-only chrome), `pages.ts` (the
+  client lobby: servers; the server lobby: stories with ▶ Begin, as rct), `options.ts`, `stats.ts`, `toasts.ts`. The
+  instance's `lobby`, `beginStory`, `enterLobby` and `endSession` follow rct's store (an ended session stays ended). The screen is rebuilt per batch of elements (the core clears them while
   a request runs), like rct.
 - `dom/`: framework-free DOM helpers — `h` (element builder), `html.ts` (core HTML tree → DOM), `text.ts` (line breaks
   and typing-style spans, a port of rct's `renderText.tsx`), `typewriter.ts` (plays `typingSchedule`),
