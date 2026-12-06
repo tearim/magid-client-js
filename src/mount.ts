@@ -4,6 +4,7 @@ import { createMagidInstance, type MagidHost } from './instance';
 import { resolveMountOptions, type MagidMountOptions } from './options';
 import { Scope } from './scope';
 import { renderApp } from './ui/app';
+import { addMagidFonts } from './ui/fonts';
 
 export interface MagidHandle {
   unmount(): void;
@@ -22,6 +23,8 @@ let mountCount = 0;
 // into one element of a page that isn't Magid's own. Same options and behaviour as magid-client-rct's mountMagid.
 export function mountMagid(element: HTMLElement, options: MagidMountOptions = {}): MagidHandle {
   const resolved = resolveMountOptions(options);
+  // the fonts are declared on the page, where a shadow root can use them too (ui/fonts.ts)
+  addMagidFonts();
   const embedded = resolved.mode === 'embedded';
   const scope = new Scope();
 

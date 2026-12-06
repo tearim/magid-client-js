@@ -42,6 +42,16 @@ describe('mountMagid', () => {
     expect(document.head.querySelector('style[data-magid-app-css]')).toBeNull();
   });
 
+  it('declares the Magid fonts on the page, once, where a shadow root can use them', async () => {
+    fakeServer(batch, batch);
+    handle = await mount(element, {});
+    handle.unmount();
+    handle = await mount(element, {});
+
+    expect(document.head.querySelectorAll('style[data-magid-fonts]')).toHaveLength(1);
+    expect(element.shadowRoot!.querySelector('style[data-magid-fonts]')).toBeNull();
+  });
+
   it('announces itself as a browser client', async () => {
     const server = fakeServer(batch);
     handle = await mount(element, {});
