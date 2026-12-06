@@ -23,4 +23,16 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'jsdom',
   },
+  server: {
+    allowedHosts: true,
+    // The Magid server under the dev server's own origin, so a page opened through a tunnel (ngrok) reaches it
+    // through the same tunnel: open the page with ?magidServer=/magid, as in magid-client-rct.
+    proxy: {
+      '/magid': {
+        target: 'http://localhost:8090',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/magid/, ''),
+      },
+    },
+  },
 }))

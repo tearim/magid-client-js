@@ -7,7 +7,8 @@ export type MagidMode = 'app' | 'embedded';
 
 export interface MagidMountOptions {
   mode?: MagidMode;
-  // Server to talk to. Embedded: the operator's server (default http://localhost:8090). App: the saved pref wins.
+  // Server to talk to. Embedded: the operator's server (default http://localhost:8090). App: given (the page link's
+  // magidServer, see serverFromLink), it wins over the saved pref and replaces it; otherwise the saved pref wins.
   baseUrl?: string;
   // Story to load when the instance starts a new session (the XML path the server lists in list-xmls). An instance
   // that resumes a stored session keeps its story and progress.
@@ -38,6 +39,19 @@ export interface ResolvedMountOptions {
 }
 
 export const DEFAULT_SERVER = 'http://localhost:8090';
+
+// The server a shared link names: `?magidServer=<url>`, absolute or relative to the page (`/magid` → the page's own
+// origin + /magid, e.g. through the dev server's proxy). Undefined when the link names none or names no valid URL.
+export function serverFromLink(href: string): string | undefined {
+  const page = new URL(href);
+  const server = page.searchParams.get('magidServer')?.trim();
+  if (!server) return undefined;
+  try {
+    return new URL(server, page).toString().replace(/\/+$/, '');
+  } catch {
+    return undefined;
+  }
+}
 
 export function resolveMountOptions(options: MagidMountOptions = {}): ResolvedMountOptions {
   const app = (options.mode ?? 'embedded') === 'app';

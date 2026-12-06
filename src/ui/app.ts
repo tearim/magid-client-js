@@ -216,7 +216,10 @@ function icon(paths: string[], strokeWidth = 1.6): SVGSVGElement {
 // Startup of the full chrome: the saved server, and the saved story when "Auto-load XML on startup" is on.
 function startApp(ctx: Ctx, showMessage: (text: string) => void): void {
   const { client, prefs, options } = ctx.magid;
-  client.setBaseUrl(prefs.get(PREF_KEYS.SERVER_ADDRESS, options.baseUrl ?? DEFAULT_SERVER));
+  // A server the app was mounted with (the page link's magidServer) wins over the saved one and is saved, so the
+  // options show it and the next visit without the parameter keeps it.
+  if (options.baseUrl) prefs.set(PREF_KEYS.SERVER_ADDRESS, options.baseUrl);
+  client.setBaseUrl(prefs.get(PREF_KEYS.SERVER_ADDRESS, DEFAULT_SERVER));
   // After End session the client opens no session by itself: the welcome page waits for Connect.
   if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) return;
   void (async () => {
