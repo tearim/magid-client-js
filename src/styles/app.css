@@ -213,246 +213,117 @@
 }
 
 /* ---- WelcomePage ---- */
+/* The start screen (magid-ui-kit.md §7.4 "Start screen"): the mem-cat (or the server's icon), a serif title, the
+   two keys as real buttons, the warning as a card. Colours from the theme's tokens only. */
 .mg-welcome-root {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: var(--mg-space-6) var(--mg-gutter);
 }
 
 .mg-welcome-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
-  max-width: 480px;
+  gap: var(--mg-space-5);
+  max-width: var(--mg-modal-max);
   width: 100%;
   text-align: center;
 }
 
-/* Geometric monogram */
-.mg-welcome-icon {
-  font-size: 4rem;
-  line-height: 1;
-  color: #3a3a7a;
-  text-shadow: 0 0 40px #4a4aff55, 0 0 80px #4a4aff22;
-  user-select: none;
-  animation: mg-breathe 4s ease-in-out infinite;
+.mg-welcome-logo {
+  width: 240px;
+  max-width: 56%;
 }
 
 .mg-welcome-serverIcon {
-  width: 80px;
-  height: 80px;
+  width: 96px;
+  height: 96px;
   object-fit: contain;
-  border-radius: 12px;
-}
-
-.mg-welcome-serverDesc {
-  color: #8a8aaa;
-  font-style: italic;
-}
-
-@keyframes mg-breathe {
-  0%, 100% { color: #3a3a7a; text-shadow: 0 0 40px #4a4aff44, 0 0 80px #4a4aff11; }
-  50%       { color: #5a5aaa; text-shadow: 0 0 40px #6a6aff88, 0 0 80px #4a4aff33; }
 }
 
 .mg-welcome-title {
   margin: 0;
-  font-size: 1.4rem;
+  font-family: var(--mg-font-serif);
+  font-size: var(--mg-fs-display);
+  line-height: 1.1;
   font-weight: 600;
-  color: #c8c8e8;
-  letter-spacing: 0.02em;
+  color: var(--mg-text-strong);
 }
 
 .mg-welcome-body {
   margin: 0;
-  font-size: 0.95rem;
-  color: #6a6a8a;
-  line-height: 1.65;
+  font-family: var(--mg-font-sans);
+  font-size: var(--mg-fs-md);
+  line-height: 2.2;
+  color: var(--mg-text-muted);
 }
 
-/* Inline key-like labels matching the header button style */
-.mg-welcome-key {
-  display: inline-block;
-  padding: 0.05rem 0.45rem;
-  border-radius: 4px;
-  border: 1px solid #3a3a6a;
-  background: #16163a;
-  color: #9090cc;
-  font-family: inherit;
-  font-size: 0.875rem;
-  font-style: normal;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-}
-
-.mg-welcome-key:hover {
-  background: #22225a;
-  border-color: #5a5aaa;
-  color: #bbbbff;
-}
-
-.mg-welcome-keyDisabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-/* Warning line */
 .mg-welcome-warning {
-  display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  margin: 0;
   text-align: left;
-  background: #16100a;
-  border: 1px solid #3a2a0a;
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  color: #7a6040;
+  line-height: 1.5;
 }
 
-.mg-welcome-warningIcon {
-  font-size: 0.9rem;
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-  color: #7a6040;
+/* short or landscape screens: no vertical centring (§7.6) */
+@media (max-height: 520px) {
+  .mg-welcome-root { align-items: flex-start; padding-top: var(--mg-space-5); }
+  .mg-welcome-logo { max-width: 140px; }
 }
 
 /* ---- ServerLobbyPage ---- */
+/* The server lobby: who the server is and how many stories it has (magid-ui-kit.md: a card, serif name, the story
+   count as a key number in Crimson). Colours from the theme's tokens only. */
 .mg-lobby-root {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: var(--mg-space-6) var(--mg-gutter);
 }
 
 .mg-lobby-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  max-width: 440px;
+  gap: var(--mg-space-4);
   width: 100%;
+  max-width: var(--mg-modal-max);
+  padding: var(--mg-space-6) var(--mg-space-5);
   text-align: center;
+  font-family: var(--mg-font-sans);
 }
 
-/* Icon variants */
-.mg-lobby-icon {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-  border-radius: 14px;
-}
+.mg-lobby-logo { width: 120px; max-width: 40%; }
+.mg-lobby-icon { width: 80px; height: 80px; object-fit: contain; }
 
-.mg-lobby-iconGlyph {
-  font-size: 3.5rem;
-  line-height: 1;
-  color: #4a4a8a;
-  text-shadow: 0 0 40px #4a4aff55;
-  user-select: none;
-}
-
-/* Name + version row */
-.mg-lobby-nameRow {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
+.mg-lobby-nameRow { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: var(--mg-space-2); }
 .mg-lobby-name {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #d8d8f0;
-  letter-spacing: 0.01em;
-}
-
-.mg-lobby-version {
-  font-size: 0.8rem;
-  color: #4a4a7a;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  background: #16163a;
-  border: 1px solid #2a2a5a;
-  border-radius: 999px;
-  padding: 0.1rem 0.55rem;
-}
-
-.mg-lobby-description {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #6a6a9a;
-  line-height: 1.6;
-}
-
-.mg-lobby-divider {
-  width: 60%;
-  border: none;
-  border-top: 1px solid #1e1e42;
-  margin: 0.25rem 0;
-}
-
-/* Story count */
-.mg-lobby-storyInfo {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #6a6a9a;
-}
-
-.mg-lobby-storyCount {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: #7070cc;
-  margin-right: 0.2rem;
-}
-
-.mg-lobby-noStories {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #4a4a6a;
-  font-style: italic;
-}
-
-/* Connect button */
-.mg-lobby-connectBtn {
-  margin-top: 0.5rem;
-  padding: 0.55rem 2rem;
-  background: #2a2a6a;
-  color: #aaaaf0;
-  border: 1px solid #4a4aaa;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.mg-lobby-connectBtn:hover:not(:disabled) {
-  background: #3a3a8a;
-  color: #ccccff;
-}
-
-.mg-lobby-connectBtn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Hint when session is active */
-.mg-lobby-hint {
-  margin: 0;
-  font-size: 0.82rem;
-  color: #4a4a6a;
-}
-
-.mg-lobby-hint strong {
-  color: #6a6aaa;
+  font-family: var(--mg-font-serif);
+  font-size: var(--mg-fs-xl);
+  line-height: 1.15;
   font-weight: 600;
+  color: var(--mg-text-strong);
 }
+
+.mg-lobby-description { margin: 0; color: var(--mg-text-muted); line-height: 1.6; }
+
+.mg-lobby-divider { width: 100%; border: 0; border-top: 1px solid var(--mg-line); margin: 0; }
+
+.mg-lobby-storyInfo { margin: 0; color: var(--mg-text); }
+.mg-lobby-storyCount {
+  font-family: var(--mg-font-serif);
+  font-size: var(--mg-fs-xl);      /* ≥ 24px: Crimson is allowed for a key number in both themes (§1.3) */
+  font-weight: 600;
+  color: var(--mg-crimson);
+}
+
+.mg-lobby-noStories { margin: 0; color: var(--mg-text-muted); }
+.mg-lobby-hint { margin: 0; font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }
 
 /* ---- ToastContainer ---- */
 .mg-toast-container {
