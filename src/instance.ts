@@ -90,7 +90,10 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     options,
     host,
     send: (reply) => client.send(reply),
+    // Without a session (after End session) the core's set-xml fails ("Cannot synchronize", magid-client-core
+    // OPEN-ISSUES), so a session is opened first, as the startup and the welcome page's cards do.
     selectStory: async (xmlPath) => {
+      if (!client.getState().sessionId) await client.send('');
       const ok = await client.selectStory(xmlPath);
       if (ok) {
         const { baseUrl, xmlList } = client.getState();
