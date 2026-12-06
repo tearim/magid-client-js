@@ -1,6 +1,10 @@
 import { h, replaceChildren } from '../dom/h';
 import { PREF_KEYS } from '../prefs';
 import { watch, watchAll, type Ctx } from '../render/common';
+import { dialogFocus } from './dialogFocus';
+import { getThemePref, setThemePref, type ThemePref } from './theme';
+
+const THEME_CHOICES: [ThemePref, string][] = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
 
 export interface OptionsDialogProps {
   onBaseUrlChange: (url: string) => void;
@@ -10,22 +14,24 @@ export interface OptionsDialogProps {
   focusOnUrl: boolean;
 }
 
-// The player's runtime options: server address (with history), story XML (select and arm), toggles, music volume.
+// The player's runtime options: server address (with history), the theme, story XML (select and arm), toggles, music
+// volume. The UI kit's modal (magid-ui-kit.md §5.11), as magid-client-rct's OptionsModal.
 export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLElement {
   const { magid } = ctx;
   const { prefs } = magid;
   const state = magid.store.get();
 
   const serverAddr = h('input', {
-    type: 'text', class: 'mg-options-input', placeholder: 'http://localhost:8090',
+    type: 'text', class: 'mg-input mg-ghost', placeholder: 'http://localhost:8090',
     value: prefs.get(PREF_KEYS.SERVER_ADDRESS, state.baseUrl), attrs: { list: 'magid-url-history' },
   });
   const history = h('datalist', { id: 'magid-url-history' }, ...magid.urlHistory.get().map((u) => h('option', { value: u })));
 
   let selectedXml = prefs.get(PREF_KEYS.STORY_XML);
-  const xmlSelect = h('select', { class: 'mg-options-input', on: { change: () => { selectedXml = xmlSelect.value; showXml(); } } });
+  const xmlSelect = h('select', { id: 'mg-xml', class: 'mg-select mg-ghost', on: { change: () => { selectedXml = xmlSelect.value; showXml(); } } });
   const refresh = h('button', {
-    class: 'mg-options-refreshBtn', title: 'Refresh XML list from server',
+    class: 'mg-btn mg-ghost mg-btn--icon mg-btn--neutral', title: 'Refresh XML list from server',
+    attrs: { 'aria-label': 'Refresh XML list from server' },
     on: {
       click: async () => {
         refresh.disabled = true;
@@ -36,8 +42,8 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
       },
     },
   }, '↻');
-  const arm = h('button', { class: 'mg-options-armBtn', on: { click: () => void armXml() } }, 'Arm XML');
-  const activeHint = h('p', { class: 'mg-options-hint' });
+  const arm = h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', on: { click: () => void armXml() } }, 'Arm XML');
+  const activeHint = h('p', { class: 'mg-field__hint' });
   const showXml = () => {
     arm.disabled = !selectedXml;
     activeHint.hidden = !selectedXml;
@@ -77,7 +83,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
 
   const check = (key: string, label: string) => {
     const box = h('input', { type: 'checkbox', checked: prefs.getBoolean(key) });
-    return { box, row: h('label', { class: 'mg-options-checkRow' }, box, label) };
+    return { box, row: h('label', { class: 'mg-check' }, box, label) };
   };
   const startupArm = check(PREF_KEYS.STARTUP_ARM_XML, 'Auto-load XML on startup');
   const ignoreTimelines = check(PREF_KEYS.NARRATION_IGNORE_TIMELINES, 'Ignore narration timelines');
@@ -87,7 +93,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
 
   const storedVolume = parseFloat(prefs.get(PREF_KEYS.MUSIC_VOLUME, ''));
   const volume = h('input', {
-    type: 'range', min: '0', max: '1', step: '0.01', class: 'mg-options-slider',
+    type: 'range', min: '0', max: '1', step: '0.01', class: 'mg-slider',
     value: String(isNaN(storedVolume) ? 0.8 : storedVolume),
     on: { input: () => showVolume() },
   });
@@ -108,37 +114,61 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
     props.onClose();
   };
 
+  // the theme (magid-ui-kit.md §3.4): saved at once; Cancel doesn't revert it
+  const theme = h('fieldset', { class: 'mg-segmented', attrs: { role: 'radiogroup', 'aria-label': 'Theme' } },
+    h('legend', { class: 'mg-field__label' }, 'Theme'));
+  const themeLabels: HTMLLabelElement[] = [];
+  const showTheme = (pref: ThemePref) =>
+    themeLabels.forEach((label, i) => label.classList.toggle('is-checked', THEME_CHOICES[i][0] === pref));
+  for (const [value, label] of THEME_CHOICES) {
+    const radio = h('input', {
+      type: 'radio', name: 'mg-theme', value, checked: getThemePref() === value,
+      on: { change: () => { setThemePref(value); showTheme(value); } },
+    });
+    const row = h('label', null, radio, ` ${label}`);
+    themeLabels.push(row);
+    theme.appendChild(row);
+  }
+  showTheme(getThemePref());
+
   const storySection = h('div', { class: 'mg-options-storySection' },
-    h('label', { class: 'mg-options-field' },
-      h('span', { class: 'mg-options-xmlLabel' }, 'Story XML', refresh),
-      h('div', { class: 'mg-options-xmlRow' }, xmlSelect, arm),
+    h('div', { class: 'mg-field' },
+      h('div', { class: 'mg-row', style: { alignItems: 'center' } },
+        h('label', { class: 'mg-field__label', attrs: { for: 'mg-xml' } }, 'Story XML'),
+        refresh,
+      ),
+      h('div', { class: 'mg-row' }, xmlSelect, arm),
     ),
     activeHint,
     startupArm.row,
   );
-  const statsButton = h('button', { class: 'mg-options-statsBtn', on: { click: props.onOpenStats } }, 'Server Stats');
+  const statsButton = h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: props.onOpenStats } }, 'Server Stats');
+  // the server's allowed-commands (can) and the caller's categories (mayUse) must both allow a control
   watchAll(ctx, [(s) => s.allowedCommands], () => {
-    storySection.hidden = !magid.client.can('set-xml');
-    statsButton.hidden = !magid.client.can('server-stats');
+    storySection.hidden = !(magid.client.can('set-xml') && magid.client.mayUse('choose-story'));
+    statsButton.hidden = !(magid.client.can('server-stats') && magid.client.mayUse('monitor'));
   });
 
-  const modal = h('div', { class: 'mg-options-modal', attrs: { role: 'dialog', 'aria-label': 'Options' } },
-    h('h2', { class: 'mg-options-title' }, 'Options'),
-    h('label', { class: 'mg-options-field' }, 'Server address', serverAddr, history),
+  const modal = h('div', { class: 'mg-modal', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mg-opt-title' } },
+    h('h2', { id: 'mg-opt-title', class: 'mg-modal__title' }, 'Options'),
+    h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, 'Server address'), serverAddr, history),
+    theme,
     storySection,
     ignoreTimelines.row,
     ignoreTextTL.row,
     ignoreMaximize.row,
     debugConnectivity.row,
-    h('label', { class: 'mg-options-field' }, volumeLabel, volume),
-    h('div', { class: 'mg-options-actions' },
+    h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, volumeLabel), volume),
+    h('div', { class: 'mg-modal__actions' },
       statsButton,
-      h('button', { class: 'mg-options-saveBtn', on: { click: save } }, 'Save'),
-      h('button', { class: 'mg-options-cancelBtn', on: { click: props.onClose } }, 'Cancel'),
+      h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', on: { click: save } }, 'Save'),
+      h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: props.onClose } }, 'Cancel'),
     ),
-    h('p', { class: 'mg-options-versions' }, `Magid JS client ${__APP_VERSION__} · client core ${__CORE_VERSION__}`),
+    h('p', { class: 'mg-modal__footer' }, `Magid JS client ${__APP_VERSION__} · client core ${__CORE_VERSION__}`),
   );
-  const backdrop = h('div', { class: 'mg-options-backdrop', on: { click: (e) => { if (e.target === backdrop) props.onClose(); } } }, modal);
+  const backdrop = h('div', { class: 'mg-backdrop mg-chrome', on: { click: (e) => { if (e.target === backdrop) props.onClose(); } } }, modal);
   if (props.focusOnUrl) ctx.scope.timeout(() => serverAddr.focus(), 0);
+  // focus inside, Tab trapped, Esc closes, focus back to the opener (magid-ui-kit.md §5.11)
+  dialogFocus(ctx.scope, modal, props.onClose);
   return backdrop;
 }
