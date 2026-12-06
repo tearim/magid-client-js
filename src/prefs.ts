@@ -28,19 +28,36 @@ export const PREF_KEYS = {
 
 const URL_HISTORY_KEY = 'server.address.history';
 const URL_HISTORY_MAX = 10;
-// per server of the history: its name (from the session) and the last story armed there; welcome page cards
+// per server of the history: its name (from the session) and the stories last armed there; welcome page cards
 const SERVER_DETAILS_KEY = 'server.address.details';
+const SERVER_STORIES_MAX = 5;
+
+/** A story armed on a server. */
+export interface StoryEntry {
+  /** The story file (the path set-xml takes). */
+  path: string;
+  /** Its name in the server's story list, when it had one. */
+  name?: string;
+}
 
 /** What the client remembers about a server it was connected to. */
 export interface ServerEntry {
   url: string;
   /** The server's name, as its session announced it. */
   name?: string;
-  /** The story file last armed on it (the path set-xml takes). */
-  story?: string;
+  /** The stories last armed on it, newest first, at most five. */
+  stories: StoryEntry[];
 }
 
-type ServerDetails = Record<string, Omit<ServerEntry, 'url'>>;
+// stored per url; `story` is the single last story an earlier version kept
+interface StoredDetails { name?: string; stories?: StoryEntry[]; story?: string }
+type ServerDetails = Record<string, StoredDetails>;
+
+function storiesOf(d: StoredDetails | undefined): StoryEntry[] {
+  if (!d) return [];
+  if (Array.isArray(d.stories)) return d.stories.filter((e) => e && typeof e.path === 'string');
+  return typeof d.story === 'string' ? [{ path: d.story }] : [];
+}
 
 export function createUrlHistory(prefs: Prefs) {
   const readJson = <T,>(key: string, fallback: T): T => {
@@ -54,9 +71,9 @@ export function createUrlHistory(prefs: Prefs) {
     const d = readJson<ServerDetails>(SERVER_DETAILS_KEY, {});
     return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
   };
-  const update = (url: string, change: Omit<ServerEntry, 'url'>) => {
+  const update = (url: string, change: (current: StoredDetails) => StoredDetails) => {
     const d = details();
-    d[url] = { ...d[url], ...change };
+    d[url] = change(d[url] ?? {});
     prefs.set(SERVER_DETAILS_KEY, JSON.stringify(d));
   };
 
@@ -75,16 +92,19 @@ export function createUrlHistory(prefs: Prefs) {
     },
     /** Remembers the server's name. */
     setName(url: string, name: string): void {
-      update(url, { name });
+      update(url, (current) => ({ ...current, name }));
     },
-    /** Remembers the story last armed on the server. */
-    setStory(url: string, story: string): void {
-      update(url, { story });
+    /** Remembers a story armed on the server: first in its list, which keeps the last five. */
+    addStory(url: string, path: string, name?: string): void {
+      update(url, (current) => {
+        const stories = [{ path, ...(name ? { name } : {}) }, ...storiesOf(current).filter((e) => e.path !== path)];
+        return { ...(current.name ? { name: current.name } : {}), stories: stories.slice(0, SERVER_STORIES_MAX) };
+      });
     },
     /** The remembered servers, newest first, with what is known about each. */
     entries(): ServerEntry[] {
       const d = details();
-      return this.get().map((url) => ({ url, ...d[url] }));
+      return this.get().map((url) => ({ url, ...(d[url]?.name ? { name: d[url].name } : {}), stories: storiesOf(d[url]) }));
     },
   };
 }

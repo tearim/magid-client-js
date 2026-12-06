@@ -92,7 +92,11 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     send: (reply) => client.send(reply),
     selectStory: async (xmlPath) => {
       const ok = await client.selectStory(xmlPath);
-      if (ok) urlHistory.setStory(client.getState().baseUrl, xmlPath);
+      if (ok) {
+        const { baseUrl, xmlList } = client.getState();
+        const entry = Array.isArray(xmlList) ? xmlList.find((x) => x.path === xmlPath) : undefined;
+        urlHistory.addStory(baseUrl, xmlPath, entry?.name || undefined);
+      }
       return ok;
     },
     addToast,

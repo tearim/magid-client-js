@@ -1,6 +1,11 @@
 import { h, replaceChildren } from '../dom/h';
 import { watchAll, type Ctx } from '../render/common';
 import { magidLogo } from './logo';
+import { serverTints } from './serverTints';
+
+function fileName(path: string): string {
+  return path.split(/[\/]/).pop() || path;
+}
 
 // "host:port" of an absolute address; a relative one (a proxy path such as /magid) as it is
 function hostOf(url: string): string {
@@ -18,25 +23,36 @@ export function renderWelcomePage(
   ctx: Ctx, onConnect: () => void, onOptions: () => void, connectDisabled: boolean,
   connectTo?: (url: string, story?: string) => Promise<void>,
 ): HTMLElement {
-  // servers connected to before, newest first: a card each, its actions on hover or keyboard focus (always on touch)
+  // servers connected to before, each in its own quiet hue, with the stories last played there below it (a "Default
+  // story" card when none); a card's actions show on hover or keyboard focus (always on touch screens)
   const servers = ctx.magid.urlHistory.entries();
+  const tints = serverTints(servers.map((server) => server.url));
+  const button = (cls: string, text: string, aria: string, click: () => void) => h('button', {
+    type: 'button', class: `mg-btn mg-btn--sm mg-ghost ${cls}`, disabled: connectDisabled,
+    attrs: { 'aria-label': aria }, on: { click },
+  }, text);
   const serverList = servers.length > 0 && connectTo
     ? h('ul', { class: 'mg-welcome-servers', attrs: { 'aria-label': 'Servers you connected to before' } },
-      ...servers.map(({ url, name, story }) => {
+      ...servers.map(({ url, name, stories }, i) => {
         const label = name ?? hostOf(url);
-        return h('li', { class: 'mg-card mg-welcome-server' },
-          h('span', { class: 'mg-welcome-serverName' }, label,
-            name ? h('span', { class: 'mg-welcome-serverHost' }, `@${hostOf(url)}`) : null),
-          h('span', { class: 'mg-welcome-serverActions' },
-            h('button', {
-              type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', disabled: connectDisabled,
-              attrs: { 'aria-label': `Connect to ${label}` }, on: { click: () => void connectTo(url) },
-            }, 'Connect'),
-            story ? h('button', {
-              type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', disabled: connectDisabled, title: story,
-              attrs: { 'aria-label': `Connect to ${label} and reload ${story}` }, on: { click: () => void connectTo(url, story) },
-            }, 'Connect and reload last story') : null,
+        const cat = String(tints[i]);
+        return h('li', { class: 'mg-tint mg-welcome-serverGroup', attrs: { 'data-cat': cat } },
+          h('div', { class: 'mg-card mg-card--hover mg-tint mg-welcome-server', attrs: { 'data-cat': cat } },
+            h('span', { class: 'mg-welcome-serverName' }, label,
+              name ? h('span', { class: 'mg-welcome-serverHost' }, `@${hostOf(url)}`) : null),
+            h('span', { class: 'mg-welcome-actions' },
+              button('mg-btn--neutral', 'Connect', `Connect to ${label}`, () => void connectTo(url))),
           ),
+          h('ul', { class: 'mg-welcome-stories', attrs: { 'aria-label': `Stories played on ${label}` } },
+            ...(stories.length > 0 ? stories : [null]).map((story) => {
+              const title = story ? story.name || fileName(story.path) : 'Default story';
+              return h('li', { class: 'mg-card mg-card--hover mg-welcome-story' },
+                h('span', { class: 'mg-welcome-storyName' }, title,
+                  h('span', { class: 'mg-welcome-storyFile' }, story ? story.path : 'the one the server starts with')),
+                h('span', { class: 'mg-welcome-actions' },
+                  button('mg-btn--confirm', 'Play', `Play ${title} on ${label}`, () => void connectTo(url, story?.path))),
+              );
+            })),
         );
       }))
     : null;

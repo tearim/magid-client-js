@@ -119,6 +119,11 @@
   --mg-r-card:    6px 3px 18px 3px;  /* cards, tables, panels */
   --mg-r-modal:   8px 4px 28px 4px;  /* modals, large surfaces */
   --mg-r-round:   50%;               /* avatars, status dots, logo frame: ALWAYS round */
+  /* on hover the top-left grows a little (owner 2026-12-06), with the accent glowing in that corner */
+  --mg-r-control-hover: 9px 2px 12px 2px;
+  --mg-r-pill-hover:    9px 3px 10px 3px;
+  --mg-r-card-hover:    13px 3px 18px 3px;
+  --mg-corner: var(--mg-crimson);
 }
 
 :root, :host {
@@ -152,7 +157,9 @@
   color: var(--mg-text);
   transition: --mg-angle var(--mg-dur-hover) var(--mg-ease),
               --mg-b1 var(--mg-dur-hover) var(--mg-ease),
-              --mg-b2 var(--mg-dur-hover) var(--mg-ease);
+              --mg-b2 var(--mg-dur-hover) var(--mg-ease),
+              border-radius var(--mg-dur-quick) var(--mg-ease),
+              box-shadow var(--mg-dur-quick) var(--mg-ease);
 }
 .mg-ghost:hover,
 .mg-ghost:focus-visible { --mg-angle: 315deg; --mg-b1: var(--mg-h1); --mg-b2: var(--mg-h2); }
@@ -174,16 +181,16 @@
 .mg-btn--sm   { min-height: var(--mg-control-h-sm); padding: 0 12px; font-size: var(--mg-fs-sm); }
 .mg-btn--icon { width: var(--mg-control-h-sm); min-height: var(--mg-control-h-sm); padding: 0; }
 
-/* intents (only these) */
+/* intents (only these); confirm and danger glow in their own colour on hover, the rest in the accent */
 .mg-btn--neutral { --mg-edge: var(--mg-slate); --mg-btn-icon: var(--mg-text-muted); }
 .mg-btn--warm    { --mg-edge: var(--mg-text); --mg-btn-icon: var(--mg-text); } /* e.g. Reset server */
 .mg-btn--danger  {
-  --mg-edge: var(--mg-crimson); --mg-btn-icon: var(--mg-crimson); font-weight: 600;
+  --mg-edge: var(--mg-crimson); --mg-btn-icon: var(--mg-crimson); font-weight: 600; --mg-corner: var(--mg-crimson);
   --mg-r1: var(--mg-danger-r1); --mg-r2: var(--mg-danger-r2);
   --mg-h1: var(--mg-danger-h1); --mg-h2: var(--mg-danger-h2);
 }
 .mg-btn--confirm {
-  --mg-edge: var(--mg-status-online); --mg-btn-icon: var(--mg-confirm); font-weight: 600;
+  --mg-edge: var(--mg-status-online); --mg-btn-icon: var(--mg-confirm); font-weight: 600; --mg-corner: var(--mg-status-online);
   --mg-r1: var(--mg-confirm-r1); --mg-r2: var(--mg-confirm-r2);
   --mg-h1: var(--mg-confirm-h1); --mg-h2: var(--mg-confirm-h2);
 }
@@ -497,8 +504,49 @@
 /* :has() fallback: the theme control also sets is-checked on its label (OptionsModal) */
 .mg-segmented label.is-checked { border-color: var(--mg-action); background: var(--mg-action-fill); color: var(--mg-action); }
 .mg-modal { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
+/* ---------- the hover corner (owner 2026-12-06): on anything clickable, the top-left corner grows a little and the
+   accent (--mg-corner) glows in it, inside (a radial wash behind the content) and outside (a soft shadow). Static
+   containers (cards that aren't clickable, modals) keep still. */
+.mg-btn, .mg-chip, .mg-segmented label, .mg-card--hover { position: relative; isolation: isolate; }
+.mg-btn::after, .mg-chip::after, .mg-segmented label::after, .mg-card--hover::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(circle at 0 0, color-mix(in srgb, var(--mg-corner) 32%, transparent), transparent 2.6em) no-repeat;
+  opacity: 0;
+  transition: opacity var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-chip, .mg-segmented label, .mg-card--hover {
+  transition: border-radius var(--mg-dur-quick) var(--mg-ease), box-shadow var(--mg-dur-quick) var(--mg-ease),
+              border-color var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-btn:not(:disabled):is(:hover, :focus-visible), .mg-input:is(:hover, :focus-visible),
+.mg-select:is(:hover, :focus-visible) {
+  border-radius: var(--mg-r-control-hover);
+}
+.mg-chip:hover, .mg-segmented label:hover { border-radius: var(--mg-r-pill-hover); }
+.mg-card--hover:is(:hover, :focus-within) { border-radius: var(--mg-r-card-hover); }
+.mg-btn:not(:disabled):is(:hover, :focus-visible), .mg-chip:hover, .mg-segmented label:hover,
+.mg-card--hover:is(:hover, :focus-within) {
+  box-shadow: -3px -3px 10px -6px var(--mg-corner);
+}
+.mg-btn:not(:disabled):is(:hover, :focus-visible)::after, .mg-chip:hover::after, .mg-segmented label:hover::after,
+.mg-card--hover:is(:hover, :focus-within)::after { opacity: 1; }
+
+/* the category tints for any element (.mg-tint[data-cat]): a card in one of the six hues, kept quiet */
+.mg-tint[data-cat="0"] { --c: var(--mg-cat-sky);        --t: var(--mg-cat-sky-text); }
+.mg-tint[data-cat="1"] { --c: var(--mg-cat-periwinkle); --t: var(--mg-cat-periwinkle-text); }
+.mg-tint[data-cat="2"] { --c: var(--mg-cat-lavender);   --t: var(--mg-cat-lavender-text); }
+.mg-tint[data-cat="3"] { --c: var(--mg-cat-plum);       --t: var(--mg-cat-plum-text); }
+.mg-tint[data-cat="4"] { --c: var(--mg-cat-mauve);      --t: var(--mg-cat-mauve-text); }
+.mg-tint[data-cat="5"] { --c: var(--mg-cat-rose);       --t: var(--mg-cat-rose-text); }
+.mg-card.mg-tint {
+  background: color-mix(in srgb, var(--c) calc(var(--mg-cat-fill) / 2), var(--mg-surface));
+  border-color: color-mix(in srgb, var(--c) var(--mg-cat-border), var(--mg-line));
+}
+
 @media (forced-colors: active) {
   .mg-ghost, .mg-modal { border: 1px solid CanvasText; background: Canvas; }
+  .mg-btn::after, .mg-input::after, .mg-chip::after, .mg-segmented label::after, .mg-card--hover::after { display: none; }
   .mg-modal::before { display: none; }
   .mg-status::before { forced-color-adjust: none; }
 }
