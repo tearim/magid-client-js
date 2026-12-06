@@ -19,7 +19,7 @@ function icon(svg: string): HTMLElement {
 
 // Notices (out-of-sync, errors), each dismissed after a while, snoozed, pinned or copied.
 export function renderToasts(ctx: Ctx): HTMLElement {
-  const container = h('div', { class: 'mg-toast-container' });
+  const container = h('div', { class: 'mg-toast-container mg-chrome' });
   const items = new Map<string, { el: HTMLElement; scope: Scope }>();
 
   watch(ctx, (s) => s.toasts, (toasts) => {

@@ -344,11 +344,15 @@
 
 .mg-toast-toast {
   position: relative;
-  background: rgba(180, 60, 60, 0.92);
-  color: #fff;
+  /* a notice (magid-ui-kit.md): the surface with a Crimson edge and danger text; no solid Crimson fill */
+  background: var(--mg-surface);
+  color: var(--mg-danger);
+  border: 1px solid var(--mg-line);
+  border-left: 3px solid var(--mg-crimson);
   padding: 0.65rem 1rem 1.6rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
+  border-radius: var(--mg-r-card);
+  font-family: var(--mg-font-sans);
+  font-size: var(--mg-fs-sm);
   max-width: 320px;
   pointer-events: all;
   cursor: pointer;
@@ -376,14 +380,14 @@
   justify-content: center;
   background: transparent;
   border: none;
-  border-radius: 3px;
-  color: rgba(255, 255, 255, 0.75);
+  border-radius: var(--mg-r-pill);
+  color: var(--mg-text-muted);
   cursor: pointer;
 }
 
 .mg-toast-iconBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  background: var(--mg-action-fill);
+  color: var(--mg-text-strong);
 }
 
 .mg-toast-iconBtn:disabled {
@@ -393,8 +397,8 @@
 
 .mg-toast-iconBtnActive,
 .mg-toast-iconBtnActive:hover:not(:disabled) {
-  color: #ffd76a;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--mg-action);
+  background: var(--mg-action-fill);
 }
 
 .mg-toast-iconBtn svg {
@@ -416,6 +420,10 @@
 @keyframes mg-toastOut {
   from { opacity: 1; transform: translateY(0); }
   to   { opacity: 0; transform: translateY(-12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-toast-toast, .mg-toast-toastClosing { animation-duration: 0s; }
 }
 
 /* ---- OptionsModal ---- */
