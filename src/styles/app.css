@@ -434,20 +434,21 @@
 }
 
 /* ---- ServerStatsDashboard ---- */
+/* Server Stats on the UI kit's tokens (magid-ui-kit.md §11.3): every colour is a theme token; the layout is unchanged. */
 /* ── Colour tokens ─────────────────────────────────────────────────────── */
-.mg-stats-overlay { --ok:   #4caf50; --warn: #ffc107; --high: #ff9800; --crit: #f44336; }
+.mg-stats-overlay { --ok:   var(--mg-status-online); --warn: var(--mg-status-offline); --high: var(--mg-status-offline); --crit: var(--mg-status-error); }
 
 /* ── Full-screen overlay ────────────────────────────────────────────────── */
 .mg-stats-overlay {
   position: fixed;
   inset: 0;
-  background: #090916;
+  background: var(--mg-page);
   z-index: 900;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   font-family: inherit;
-  color: #dde0ee;
+  color: var(--mg-text-strong);
 }
 
 /* ── Top bar ────────────────────────────────────────────────────────────── */
@@ -457,20 +458,20 @@
   gap: 0.75rem;
   padding: 0 1.25rem;
   height: 52px;
-  background: #10102a;
-  border-bottom: 1px solid #22224a;
+  background: var(--mg-surface);
+  border-bottom: 1px solid var(--mg-line);
   flex-shrink: 0;
 }
 
 .mg-stats-titleIcon {
   font-size: 1.1rem;
-  color: #6a6aff;
+  color: var(--mg-action);
 }
 
 .mg-stats-title {
   font-size: 1rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--mg-text-strong);
   margin: 0;
   flex: 1;
   letter-spacing: 0.03em;
@@ -482,7 +483,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #6a6aff;
+  background: var(--mg-action);
   animation: mg-pulseFade 0.9s ease-in-out infinite alternate;
 }
 @keyframes mg-pulseFade {
@@ -499,47 +500,47 @@
 .mg-stats-pollBtn {
   padding: 0.2rem 0.55rem;
   font-size: 0.75rem;
-  border-radius: 999px;
-  border: 1px solid #33335a;
+  border-radius: var(--mg-r-pill);
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #888aaa;
+  color: var(--mg-text-muted);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.mg-stats-pollBtn:hover { background: #1e1e48; color: #ccc; }
+.mg-stats-pollBtn:hover { background: var(--mg-surface-head); color: var(--mg-text); }
 .mg-stats-pollBtnActive {
-  background: #2a2a6a;
-  color: #8888ff;
-  border-color: #4a4aaa;
+  background: var(--mg-action-fill);
+  color: var(--mg-action);
+  border-color: var(--mg-action);
 }
 
 .mg-stats-refreshBtn {
   width: 30px;
   height: 30px;
-  border-radius: 50%;
-  border: 1px solid #33335a;
+  border-radius: var(--mg-r-control);
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #888aaa;
+  color: var(--mg-text-muted);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.mg-stats-refreshBtn:hover:not(:disabled) { background: #1e1e48; color: #ccc; }
+.mg-stats-refreshBtn:hover:not(:disabled) { background: var(--mg-surface-head); color: var(--mg-text); }
 .mg-stats-refreshBtn:disabled { opacity: 0.35; cursor: default; }
 
 .mg-stats-closeBtn {
   width: 30px;
   height: 30px;
-  border-radius: 50%;
-  border: 1px solid #33335a;
+  border-radius: var(--mg-r-control);
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #888aaa;
+  color: var(--mg-text-muted);
   font-size: 0.9rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.mg-stats-closeBtn:hover { background: #3a1a1a; color: #ff8888; border-color: #662222; }
+.mg-stats-closeBtn:hover { background: var(--mg-danger-r1); color: var(--mg-danger); border-color: var(--mg-crimson); }
 
 /* ── Scrollable content ─────────────────────────────────────────────────── */
 .mg-stats-content {
@@ -553,10 +554,10 @@
 
 /* ── Error banner ───────────────────────────────────────────────────────── */
 .mg-stats-errorBanner {
-  background: #2a0a0a;
-  border: 1px solid #6a1a1a;
-  color: #ff8888;
-  border-radius: 6px;
+  background: var(--mg-danger-r2);
+  border: 1px solid var(--mg-crimson);
+  color: var(--mg-danger);
+  border-radius: var(--mg-r-card);
   padding: 0.65rem 1rem;
   font-size: 0.875rem;
 }
@@ -569,9 +570,9 @@
 }
 
 .mg-stats-card {
-  background: #13132e;
-  border: 1px solid #22224a;
-  border-radius: 10px;
+  background: var(--mg-surface);
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-r-card);
   padding: 1rem 1.25rem;
   display: flex;
   flex-direction: column;
@@ -582,7 +583,7 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
   font-weight: 600;
 }
 
@@ -590,18 +591,18 @@
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.15;
-  color: #dde0ee;
+  color: var(--mg-text-strong);
 }
 
 .mg-stats-cardOf {
   font-size: 1rem;
   font-weight: 400;
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
 }
 
 .mg-stats-cardSub {
   font-size: 0.75rem;
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -611,7 +612,7 @@
 .mg-stats-capBar {
   height: 4px;
   border-radius: 2px;
-  background: #1e1e42;
+  background: var(--mg-surface-head);
   margin: 0.35rem 0 0.1rem;
   overflow: hidden;
 }
@@ -629,16 +630,16 @@
 .mg-stats-crit { color: var(--crit); background-color: var(--crit); }
 
 /* For text nodes we override background */
-.mg-stats-cardValue.mg-stats-ok   { color: var(--ok);   background: none; }
-.mg-stats-cardValue.mg-stats-warn { color: var(--warn); background: none; }
-.mg-stats-cardValue.mg-stats-high { color: var(--high); background: none; }
-.mg-stats-cardValue.mg-stats-crit { color: var(--crit); background: none; }
+.mg-stats-cardValue.ok   { color: var(--ok);   background: none; }
+.mg-stats-cardValue.warn { color: var(--warn); background: none; }
+.mg-stats-cardValue.high { color: var(--high); background: none; }
+.mg-stats-cardValue.crit { color: var(--crit); background: none; }
 
 /* capFill uses background-color only */
-.mg-stats-capFill.mg-stats-ok   { color: unset; }
-.mg-stats-capFill.mg-stats-warn { color: unset; }
-.mg-stats-capFill.mg-stats-high { color: unset; }
-.mg-stats-capFill.mg-stats-crit { color: unset; }
+.mg-stats-capFill.ok   { color: unset; }
+.mg-stats-capFill.warn { color: unset; }
+.mg-stats-capFill.high { color: unset; }
+.mg-stats-capFill.crit { color: unset; }
 
 /* ── Sections ───────────────────────────────────────────────────────────── */
 .mg-stats-section {
@@ -651,7 +652,7 @@
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: #4a4a7a;
+  color: var(--mg-text-muted);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -665,15 +666,15 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 999px;
-  background: #22225a;
-  color: #9090cc;
+  border-radius: var(--mg-r-pill);
+  background: var(--mg-action-fill);
+  color: var(--mg-action);
   font-size: 0.7rem;
   font-weight: 700;
 }
 
 .mg-stats-empty {
-  color: #4a4a7a;
+  color: var(--mg-text-muted);
   font-size: 0.875rem;
   padding: 1rem 0;
 }
@@ -688,30 +689,31 @@
 .mg-stats-kvRow {
   display: flex;
   gap: 0.75rem;
-  background: #13132e;
-  border: 1px solid #1e1e42;
-  border-radius: 6px;
+  background: var(--mg-surface);
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-r-control);
   padding: 0.4rem 0.75rem;
   font-size: 0.8rem;
   overflow: hidden;
 }
 
 .mg-stats-kvKey {
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .mg-stats-kvVal {
-  color: #aab0cc;
+  color: var(--mg-text);
   word-break: break-all;
 }
 
 /* ── Sessions table ─────────────────────────────────────────────────────── */
 .mg-stats-tableWrap {
+  container-type: inline-size;   /* the table turns into cards when it is narrow (below) */
   overflow-x: auto;
-  border: 1px solid #1e1e42;
-  border-radius: 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-r-card);
 }
 
 .mg-stats-table {
@@ -721,8 +723,8 @@
 }
 
 .mg-stats-table thead tr {
-  background: #10102a;
-  border-bottom: 1px solid #22224a;
+  background: var(--mg-surface);
+  border-bottom: 1px solid var(--mg-line);
 }
 
 .mg-stats-table th {
@@ -731,13 +733,13 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #4a4a7a;
+  color: var(--mg-text-muted);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .mg-stats-table tbody tr {
-  border-bottom: 1px solid #14143a;
+  border-bottom: 1px solid var(--mg-line);
   transition: background 0.1s;
 }
 
@@ -746,85 +748,85 @@
 }
 
 .mg-stats-table tbody tr:hover {
-  background: #13132e;
+  background: var(--mg-surface);
 }
 
 .mg-stats-table td {
   padding: 0.6rem 0.9rem;
-  color: #bbbdcc;
+  color: var(--mg-text);
   vertical-align: middle;
 }
 
 .mg-stats-hashChip {
-  font-family: 'Courier New', monospace;
+  font-family: var(--mg-font-mono);
   font-size: 0.75rem;
-  color: #6a6aff;
-  background: #16163a;
-  border: 1px solid #2a2a5a;
-  border-radius: 4px;
+  color: var(--mg-action);
+  background: var(--mg-surface-head);
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-r-control);
   padding: 0.1rem 0.4rem;
   letter-spacing: 0.05em;
 }
 
 .mg-stats-filepath {
-  color: #9090cc;
+  color: var(--mg-action);
   cursor: default;
 }
 
 .mg-stats-badge {
   display: inline-block;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--mg-r-pill);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .mg-stats-badgeAdmin {
-  background: #2a1a3a;
-  color: #cc88ff;
-  border: 1px solid #4a2a6a;
+  background: var(--mg-surface-head);
+  color: var(--mg-cat-plum-text);
+  border: 1px solid var(--mg-cat-plum);
 }
 
 .mg-stats-badgeUser {
-  background: #0e1e2a;
-  color: #5090aa;
-  border: 1px solid #1a3a4a;
+  background: var(--mg-surface-head);
+  color: var(--mg-action);
+  border: 1px solid var(--mg-line);
 }
 
 .mg-stats-badgeShort {
-  background: #2a1a0a;
-  color: #ffaa44;
-  border: 1px solid #6a3a0a;
+  background: var(--mg-surface-head);
+  color: var(--mg-warning);
+  border: 1px solid var(--mg-status-offline);
 }
 
 .mg-stats-muted {
-  color: #3a3a6a;
+  color: var(--mg-text-muted);
 }
 
 .mg-stats-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #8a8aaa;
+  color: var(--mg-text-muted);
 }
 
 /* ── Session row — current user ─────────────────────────────────────────── */
 .mg-stats-myRow {
-  background: #10102e;
+  background: var(--mg-surface);
 }
 
 .mg-stats-meBadge {
   display: inline-block;
   margin-left: 0.4rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--mg-r-pill);
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  background: #2a2a6a;
-  color: #8888ff;
-  border: 1px solid #4a4aaa;
+  background: var(--mg-action-fill);
+  color: var(--mg-action);
+  border: 1px solid var(--mg-action);
   vertical-align: middle;
 }
 
@@ -837,17 +839,17 @@
 .mg-stats-endSessionBtn {
   padding: 0.2rem 0.6rem;
   font-size: 0.72rem;
-  border-radius: 4px;
-  border: 1px solid #6a1a1a;
+  border-radius: var(--mg-r-control);
+  border: 1px solid var(--mg-crimson);
   background: transparent;
-  color: #cc5555;
+  color: var(--mg-danger);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 .mg-stats-endSessionBtn:hover {
-  background: #2a0808;
-  color: #ff7777;
-  border-color: #aa2222;
+  background: var(--mg-danger-r2);
+  color: var(--mg-danger);
+  border-color: var(--mg-crimson);
 }
 
 .mg-stats-confirmInline {
@@ -855,50 +857,59 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.72rem;
-  color: #cc7777;
+  color: var(--mg-danger);
 }
 
 .mg-stats-confirmYes {
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
-  border-radius: 4px;
-  border: 1px solid #aa2222;
-  background: #3a0808;
-  color: #ff8888;
+  border-radius: var(--mg-r-control);
+  border: 1px solid var(--mg-crimson);
+  background: var(--mg-danger-r1);
+  color: var(--mg-danger);
   cursor: pointer;
 }
-.mg-stats-confirmYes:hover:not(:disabled) { background: #550a0a; }
+.mg-stats-confirmYes:hover:not(:disabled) { background: var(--mg-danger-h1); }
 .mg-stats-confirmYes:disabled { opacity: 0.5; cursor: default; }
 
 .mg-stats-confirmNo {
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
-  border-radius: 4px;
-  border: 1px solid #33335a;
+  border-radius: var(--mg-r-control);
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #8888aa;
+  color: var(--mg-text-muted);
   cursor: pointer;
 }
-.mg-stats-confirmNo:hover:not(:disabled) { background: #1a1a3a; }
+.mg-stats-confirmNo:hover:not(:disabled) { background: var(--mg-surface-head); }
 .mg-stats-confirmNo:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
 .mg-stats-footer {
   font-size: 0.72rem;
-  color: #3a3a6a;
+  color: var(--mg-text-muted);
   text-align: right;
   padding-bottom: 0.5rem;
+}
+
+/* the kit's type and mark (magid-ui-kit.md §2.1, §11.3) */
+.mg-stats-overlay { font-family: var(--mg-font-sans); }
+.mg-stats-title, .mg-stats-cardValue { font-family: var(--mg-font-serif); }
+.mg-stats-titleIcon { width: 28px; height: auto; flex: none; }
+
+/* narrow: each session a card, each cell with its column name (magid-ui-kit.md §7.4); the roles keep the semantics */
+@container (max-width: 599px) {
+  .mg-stats-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .mg-stats-table, .mg-stats-table tbody, .mg-stats-table tr, .mg-stats-table td { display: block; width: 100%; }
+  .mg-stats-table tbody tr { border-top: 1px solid var(--mg-line); padding: var(--mg-space-2) 0; }
+  .mg-stats-table td { border: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--mg-space-3);
+              padding: 3px var(--mg-space-3); text-align: right; }
+  .mg-stats-table td[data-label]::before { content: attr(data-label); color: var(--mg-text-muted); text-align: left;
+                                  font-size: .65rem; letter-spacing: .07em; text-transform: uppercase; }
 }
 
 /* ---- magid-client-js only ---- */
 /* Elements hidden with the `hidden` attribute stay hidden, whatever display their class sets. */
 .magid-app-root [hidden] {
   display: none !important;
-}
-
-/* The story part of the Options dialog (a React fragment in magid-client-rct). */
-.mg-options-storySection {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
 }

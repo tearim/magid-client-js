@@ -2,6 +2,8 @@ import { fetchServerStats, javaHashCode, type ServerStats, type ServerStatsSessi
 import { h, replaceChildren } from '../dom/h';
 import { CLIENT_TYPE } from '../instance';
 import type { Ctx } from '../render/common';
+import { dialogFocus } from './dialogFocus';
+import { magidLogo } from './logo';
 
 const KNOWN_HEADER_KEYS = new Set([
   'session-count', 'session-max', 'session-ttl', 'session-short-ttl',
@@ -149,7 +151,7 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
         h('div', { class: 'mg-stats-sectionTitle' }, 'Sessions', h('span', { class: 'mg-stats-sectionCount' }, String(stats.sessions.length))),
         stats.sessions.length === 0
           ? h('div', { class: 'mg-stats-empty' }, 'No active sessions')
-          : h('div', { class: 'mg-stats-tableWrap' }, h('table', { class: 'mg-stats-table' },
+          : h('div', { class: 'mg-stats-tableWrap' }, h('table', { class: 'mg-stats-table', attrs: { role: 'table' } },
             h('thead', null, h('tr', null,
               ...['UID', 'Story file', 'Role', 'Type', 'Commands', 'File reqs', 'Last active', ...extraSessionKeys, ''].map((t) => h('th', null, t)))),
             h('tbody', null, ...stats.sessions.map((s) => renderSessionRow(s, extraSessionKeys, myHash !== null && s['uid-hash'] === myHash,
@@ -160,15 +162,15 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
     );
   };
 
-  // Close on Escape (the window in the full app, the Magid area when embedded).
-  scope.listen(magid.host.keyTarget, 'keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') onClose(); });
   showTopbar();
   poll(pollSecs);
   void doFetch();
 
-  return h('div', { class: 'mg-stats-overlay' },
+  const overlay = h('div', {
+    class: 'mg-stats-overlay mg-chrome', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Server stats' },
+  },
     h('div', { class: 'mg-stats-topbar' },
-      h('span', { class: 'mg-stats-titleIcon' }, '◈'),
+      magidLogo('plain', 'mg-stats-titleIcon'),
       h('h1', { class: 'mg-stats-title' }, 'Server Stats'),
       pulse,
       pollGroup,
@@ -177,10 +179,13 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
     ),
     content,
   );
+  // a dialog: focus inside, Tab trapped, Esc closes, focus back to the opener (magid-ui-kit.md §5.11)
+  dialogFocus(scope, overlay, onClose);
+  return overlay;
 }
 
 function renderSessionRow(s: ServerStatsSession, extraKeys: string[], isMine: boolean, onEndSession: () => Promise<void>): HTMLElement {
-  const action = h('td', { class: 'mg-stats-actionCell' });
+  const action = h('td', { class: 'mg-stats-actionCell', attrs: { role: 'cell' } });
   const showAction = (confirming: boolean, ending = false) => {
     if (!isMine) return;
     replaceChildren(action, confirming
@@ -195,21 +200,21 @@ function renderSessionRow(s: ServerStatsSession, extraKeys: string[], isMine: bo
   };
   showAction(false);
 
-  return h('tr', { class: isMine ? 'mg-stats-myRow' : undefined },
-    h('td', null,
+  return h('tr', { class: isMine ? 'mg-stats-myRow' : undefined, attrs: { role: 'row' } },
+    h('td', { attrs: { role: 'cell', 'data-label': 'UID' } },
       h('span', { class: 'mg-stats-hashChip', title: String(s['uid-hash']) }, hexHash(s['uid-hash'])),
       isMine ? h('span', { class: 'mg-stats-meBadge' }, 'you') : null),
-    h('td', null, h('span', { class: 'mg-stats-filepath', title: s['file-path'] }, fileName(s['file-path']))),
-    h('td', null, s['is-admin']
-      ? h('span', { class: 'mg-stats-badge mg-stats-badgeAdmin' }, 'Admin')
-      : h('span', { class: 'mg-stats-badge mg-stats-badgeUser' }, 'User')),
-    h('td', null, s['is-short-lived']
+    h('td', { attrs: { role: 'cell', 'data-label': 'Story file' } }, h('span', { class: 'mg-stats-filepath', title: s['file-path'] }, fileName(s['file-path']))),
+    h('td', { attrs: { role: 'cell', 'data-label': 'Role' } }, s['is-admin']
+      ? h('span', { class: 'mg-badge', attrs: { 'data-role': 'admin' } }, 'Admin')
+      : h('span', { class: 'mg-badge', attrs: { 'data-role': 'player' } }, 'User')),
+    h('td', { attrs: { role: 'cell', 'data-label': 'Type' } }, s['is-short-lived']
       ? h('span', { class: 'mg-stats-badge mg-stats-badgeShort' }, 'Short')
       : h('span', { class: 'mg-stats-muted' }, 'Standard')),
-    h('td', { class: 'mg-stats-num' }, String(s['command-count'])),
-    h('td', { class: 'mg-stats-num' }, String(s['file-request-count'])),
-    h('td', null, h('span', { title: new Date(s['last-active-time']).toLocaleString() }, relTime(s['last-active-time']))),
-    ...extraKeys.map((k) => h('td', null, renderVal(s[k]))),
+    h('td', { class: 'mg-stats-num', attrs: { role: 'cell', 'data-label': 'Commands' } }, String(s['command-count'])),
+    h('td', { class: 'mg-stats-num', attrs: { role: 'cell', 'data-label': 'File reqs' } }, String(s['file-request-count'])),
+    h('td', { attrs: { role: 'cell', 'data-label': 'Last active' } }, h('span', { title: new Date(s['last-active-time']).toLocaleString() }, relTime(s['last-active-time']))),
+    ...extraKeys.map((k) => h('td', { attrs: { role: 'cell', 'data-label': k } }, renderVal(s[k]))),
     action,
   );
 }
