@@ -92,18 +92,17 @@
   font-family: inherit;
   font-size: 0.95rem;
   transition: background var(--mg-dur-quick) var(--mg-ease), border-color var(--mg-dur-quick) var(--mg-ease),
-              border-radius var(--mg-dur-quick) var(--mg-ease), box-shadow var(--mg-dur-quick) var(--mg-ease);
+              border-radius var(--mg-dur-quick) var(--mg-ease);
 }
 
-/* the kit's hover corner (magid-ui.css): the top-left grows, the accent glows there; a story's CSS overrides it */
+/* the kit's hover corner (magid-ui.css): the top-left grows, the accent blushes there; a story's CSS overrides it */
 .magid-common-button:hover:not(:disabled) {
   background:
-    radial-gradient(circle at 0 0, color-mix(in srgb, var(--mg-corner) 32%, transparent), transparent 2.6em) no-repeat,
+    radial-gradient(circle at -.5em -.5em, color-mix(in srgb, var(--mg-corner) 10%, transparent), transparent 2.6em) no-repeat,
     var(--mg-btn-h1);
   border-color: var(--mg-action);
   color: var(--mg-text-strong);
   border-radius: var(--mg-r-control-hover);
-  box-shadow: -3px -3px 10px -6px var(--mg-corner);
 }
 
 .magid-common-button:disabled {
