@@ -34,6 +34,17 @@ export function renderApp(ctx: Ctx): HTMLElement {
     else void client.send('');
   };
 
+  // A remembered server (welcome page): connect to it, and with `story` arm that story again.
+  const connectTo = async (url: string, story?: string) => {
+    prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
+    client.setBaseUrl(url);
+    await client.send('');
+    if (story && await magid.selectStory(story)) {
+      prefs.set(PREF_KEYS.STORY_XML, story);
+      await client.send('');
+    }
+  };
+
   // The menu's classes (implied ones too) also go on <main>, as story CSS expects.
   const main = h('main', { class: 'mg-app-main' });
   watchAll(ctx, [(s) => s.menuClass, (s) => s.envVars], () => {
@@ -74,7 +85,7 @@ export function renderApp(ctx: Ctx): HTMLElement {
         : key === 'none' ? null
           : key === 'status' ? storyStatus(screen)
             : key.startsWith('lobby') ? renderLobbyPage(screen, handleConnect, connectDisabled())
-              : renderWelcomePage(screen, handleConnect, () => openOptions(), connectDisabled());
+              : renderWelcomePage(screen, handleConnect, () => openOptions(), connectDisabled(), connectTo);
     } catch (e) {
       // A renderer bug must not break the client's state updates; show what is known instead of nothing.
       console.error('[magid] Rendering failed', e);
@@ -110,8 +121,12 @@ export function renderApp(ctx: Ctx): HTMLElement {
 
   replaceChildren(shell, renderHeader(ctx, status, handleConnect, connectDisabled, () => openOptions()), banner, main, dialogs, renderToasts(ctx));
   startApp(ctx, showMessage);
-  // Save the URL to history once a session is established.
+  // Save the URL to history once a session is established, with the server's name once it is known.
   watch(ctx, (s) => s.sessionId, (sessionId) => { if (sessionId) magid.urlHistory.add(store.get().baseUrl); });
+  watchAll(ctx, [(s) => s.sessionId, (s) => s.serverName], () => {
+    const { sessionId, serverName, baseUrl } = store.get();
+    if (sessionId && serverName) magid.urlHistory.setName(baseUrl, serverName);
+  });
   return shell;
 }
 
@@ -203,7 +218,7 @@ function startApp(ctx: Ctx, showMessage: (text: string) => void): void {
     const storyXml = prefs.get(PREF_KEYS.STORY_XML);
     if (armXml && storyXml) {
       await client.send('');
-      if (!(await client.selectStory(storyXml))) showMessage('Failed to load saved XML');
+      if (!(await ctx.magid.selectStory(storyXml))) showMessage('Failed to load saved XML');
     }
     void client.send('');
   })();
@@ -218,6 +233,6 @@ function startStory(ctx: Ctx): void {
     const storedSession = store.get().sessionId;
     await client.send('');
     const newSession = !storedSession || store.get().sessionId !== storedSession;
-    if (options.story && newSession && await client.selectStory(options.story)) await client.send('');
+    if (options.story && newSession && await ctx.magid.selectStory(options.story)) await client.send('');
   })();
 }

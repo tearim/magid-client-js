@@ -268,6 +268,54 @@
   line-height: 1.5;
 }
 
+/* servers connected to before: a card each, its actions on hover or focus (always where there is no hover) */
+.mg-welcome-servers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--mg-space-3);
+}
+
+.mg-welcome-server {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mg-space-2);
+  padding: var(--mg-space-3) var(--mg-space-4);
+  text-align: left;
+  transition: border-color var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-welcome-server:hover, .mg-welcome-server:focus-within { border-color: var(--mg-action); }
+
+.mg-welcome-serverName {
+  font-family: var(--mg-font-serif);
+  font-size: var(--mg-fs-lg);
+  line-height: 1.2;
+  color: var(--mg-text-strong);
+  overflow-wrap: anywhere;
+}
+.mg-welcome-serverHost {
+  margin-left: var(--mg-space-1);
+  font-family: var(--mg-font-mono);
+  font-size: var(--mg-fs-xs);
+  color: var(--mg-text-muted);
+}
+
+.mg-welcome-serverActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-2);
+  opacity: 0;          /* not visibility: the buttons stay reachable by Tab, and focusing one shows them */
+  transition: opacity var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-welcome-server:hover .mg-welcome-serverActions, .mg-welcome-server:focus-within .mg-welcome-serverActions { opacity: 1; }
+@media (hover: none) {
+  .mg-welcome-serverActions { opacity: 1; }
+}
+
 /* short or landscape screens: no vertical centring (§7.6) */
 @media (max-height: 520px) {
   .mg-welcome-root { align-items: flex-start; padding-top: var(--mg-space-5); }

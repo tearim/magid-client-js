@@ -2,10 +2,45 @@ import { h, replaceChildren } from '../dom/h';
 import { watchAll, type Ctx } from '../render/common';
 import { magidLogo } from './logo';
 
+// "host:port" of an absolute address; a relative one (a proxy path such as /magid) as it is
+function hostOf(url: string): string {
+  try {
+    return /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? new URL(url).host : url;
+  } catch {
+    return url;
+  }
+}
+
 // The welcome page (no server session yet) and the server lobby (a session, no story scene yet), on the UI kit as
 // magid-client-rct's WelcomePage and ServerLobbyPage.
 
-export function renderWelcomePage(ctx: Ctx, onConnect: () => void, onOptions: () => void, connectDisabled: boolean): HTMLElement {
+export function renderWelcomePage(
+  ctx: Ctx, onConnect: () => void, onOptions: () => void, connectDisabled: boolean,
+  connectTo?: (url: string, story?: string) => Promise<void>,
+): HTMLElement {
+  // servers connected to before, newest first: a card each, its actions on hover or keyboard focus (always on touch)
+  const servers = ctx.magid.urlHistory.entries();
+  const serverList = servers.length > 0 && connectTo
+    ? h('ul', { class: 'mg-welcome-servers', attrs: { 'aria-label': 'Servers you connected to before' } },
+      ...servers.map(({ url, name, story }) => {
+        const label = name ?? hostOf(url);
+        return h('li', { class: 'mg-card mg-welcome-server' },
+          h('span', { class: 'mg-welcome-serverName' }, label,
+            name ? h('span', { class: 'mg-welcome-serverHost' }, `@${hostOf(url)}`) : null),
+          h('span', { class: 'mg-welcome-serverActions' },
+            h('button', {
+              type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', disabled: connectDisabled,
+              attrs: { 'aria-label': `Connect to ${label}` }, on: { click: () => void connectTo(url) },
+            }, 'Connect'),
+            story ? h('button', {
+              type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--confirm', disabled: connectDisabled, title: story,
+              attrs: { 'aria-label': `Connect to ${label} and reload ${story}` }, on: { click: () => void connectTo(url, story) },
+            }, 'Connect and reload last story') : null,
+          ),
+        );
+      }))
+    : null;
+
   const card = h('div', { class: 'mg-welcome-card' });
   watchAll(ctx, [(s) => s.serverName, (s) => s.serverDescription, (s) => s.serverIcon], () => {
     const { serverName, serverDescription, serverIcon } = ctx.magid.store.get();
@@ -25,6 +60,7 @@ export function renderWelcomePage(ctx: Ctx, onConnect: () => void, onOptions: ()
         h('button', { type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: onOptions } }, 'Options'),
         ' if you need to set the server address.',
       ),
+      serverList,
       h('p', { class: 'mg-card mg-msg mg-msg--warning mg-welcome-warning' },
         h('span', { class: 'mg-msg__icon', attrs: { 'aria-hidden': 'true' } }, '⚠'),
         'Be careful with unknown servers — they can contain malicious content.',

@@ -42,6 +42,8 @@ export interface MagidInstance {
   host: MagidHost;
   // A reply to the story (button, `update-symbol`, '' for the current menu); the core sends it as `cmd=story-reply`.
   send(reply: string): Promise<void>;
+  // Arms a story (set-xml); one armed on a server is remembered with it (the welcome page offers to reload it).
+  selectStory(xmlPath: string): Promise<boolean>;
   addToast(message: string): void;
   dismissToast(id: string): void;
   dispose(): void;
@@ -60,6 +62,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     streams: true,
   });
   const store = createStore<MagidState>({ ...client.getState(), toasts: [] });
+  const urlHistory = createUrlHistory(prefs);
 
   const addToast = (message: string) => {
     store.set({ toasts: [...store.get().toasts, { id: `toast-${++toastCount}`, message }] });
@@ -83,10 +86,15 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     client,
     store,
     prefs,
-    urlHistory: createUrlHistory(prefs),
+    urlHistory,
     options,
     host,
     send: (reply) => client.send(reply),
+    selectStory: async (xmlPath) => {
+      const ok = await client.selectStory(xmlPath);
+      if (ok) urlHistory.setStory(client.getState().baseUrl, xmlPath);
+      return ok;
+    },
     addToast,
     dismissToast: (id) => store.set({ toasts: store.get().toasts.filter((t) => t.id !== id) }),
     dispose() {

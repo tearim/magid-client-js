@@ -63,7 +63,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
     arm.disabled = true;
     arm.textContent = 'Arming…';
     try {
-      if (!(await magid.client.selectStory(selectedXml))) {
+      if (!(await magid.selectStory(selectedXml))) {
         // Server rejected the XML (e.g. a parse error) — the message/block state is already shown; stay open.
         arm.disabled = false;
         arm.textContent = 'Arm XML';
