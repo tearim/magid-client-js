@@ -67,5 +67,10 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
   `@magiden/client-core/dom` once settled and rct uses them too.
 - `styles/app.css`: generated from rct's `index.css` and CSS modules (classes prefixed `mg-<component>-`, keyframes
   `mg-…`), plus a few rules of its own at the end. When rct's CSS changes, regenerate or port the change.
+- `styles/magid-ui.css`: a copy of rct's `src/ui/magid-ui.css`, the Magid UI kit (`magid-ui-kit.md` in rct: tokens on
+  `:root` and `:host`, the `mg-` components such as `.mg-btn`, `.mg-modal`, `.mg-header`). `mount.ts` injects it before
+  `app.css`. Change it in rct and copy it here. The theme (`ui/theme.ts`, rct's) is set before the first paint by
+  `index.html`; `ui/logo.ts` is rct's `MagidLogo`; `ui/dialogFocus.ts` is rct's `useDialogFocus` for a `Scope`.
+  `public/` holds rct's icons (rendered there by `npm run icons`).
 - Tests: `render/render.test.ts` (renderers with fake timers), `mount.test.ts` (mounting against a fake server);
   helpers in `test/helpers.ts`.

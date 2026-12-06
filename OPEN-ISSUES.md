@@ -14,6 +14,15 @@ Each entry: what's wrong, where, why it matters, and a suggested fix.
 - Fix idea: remember the focused input's `input-name` and caret when the story screen is torn down, and restore them in
   the next screen; or (core) keep the previous elements during an `update-symbol` request.
 
+## Parity with magid-client-rct
+
+### P1. The full app ignores a server named in the page link (`?magidServer=`) (2026-12-06)
+- rct's `main.tsx` passes `serverFromLink(location.href)` as the mount's `baseUrl`, and its `App.tsx` startup saves a
+  mounted server to the prefs, so a shared link such as `…/?magidServer=/magid` opens on that server. Here `main.ts`
+  passes no `baseUrl`, `options.ts` has no `serverFromLink`, and `ui/app.ts` `startApp` uses the saved server first.
+- Why it matters: the same link behaves differently in the two clients, which are meant to mirror each other.
+- Fix: port rct's `serverFromLink` (`src/embed/options.ts`, with its tests) and the two lines of startup.
+
 ## Build / tooling
 
 ### B1. Fresh installs with npm 10.8.1 crash on vitest's peer dependencies (2026-11-08)
