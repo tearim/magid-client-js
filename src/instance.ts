@@ -93,7 +93,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
   const unsubscribers = [
     client.subscribe((state) => {
       store.set(state);
-      stylesheets.sync(state.stylesheets, state.fileRequestToken ?? undefined, state.sessionId ?? undefined);
+      stylesheets.sync(state.stylesheets, state.baseUrl, state.fileRequestToken ?? undefined, state.sessionId ?? undefined);
     }),
     client.on('notice', ({ message }) => addToast(message)),
     client.on('viewport', ({ mode }) => {
