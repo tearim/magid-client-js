@@ -7,6 +7,7 @@
 export interface ClientConfig {
   showConnectButton: boolean;
   showResetServerButton: boolean;
+  showEndSessionButton: boolean;
 }
 
 export const clientConfig: ClientConfig = {
@@ -22,4 +23,10 @@ export const clientConfig: ClientConfig = {
    * Disable in production if you don't want users to reset story progress.
    */
   showResetServerButton: true,
+
+  /**
+   * Show the End session button in the header.
+   * Disable for a bound server so the player cannot disconnect.
+   */
+  showEndSessionButton: true,
 };

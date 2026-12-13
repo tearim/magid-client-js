@@ -16,6 +16,8 @@ export interface MagidMountOptions {
   // 'story': only the story (no welcome/lobby pages, header, Options or Stats). Default: 'full' for the app, 'story'
   // when embedded.
   chrome?: 'full' | 'story';
+  // Which servers the player may use. 'bound': one fixed server, auto-connects, no disconnect button.
+  serverFreedom?: 'open' | 'closed' | 'bound';
   // Embedded only. 'shadow': Magid renders into a shadow root, so neither the page's CSS nor the story's crosses it.
   // 'none': the CSS goes into the page's <head>, every selector scoped to the element.
   isolation?: 'shadow' | 'none';
@@ -32,6 +34,7 @@ export interface ResolvedMountOptions {
   baseUrl: string | undefined;
   story: string | undefined;
   chrome: 'full' | 'story';
+  serverFreedom: 'open' | 'closed' | 'bound';
   isolation: 'shadow' | 'none';
   storagePrefix: string;
   fullscreen: 'element' | 'off';
@@ -60,6 +63,7 @@ export function resolveMountOptions(options: MagidMountOptions = {}): ResolvedMo
     baseUrl: options.baseUrl,
     story: options.story,
     chrome: options.chrome ?? (app ? 'full' : 'story'),
+    serverFreedom: options.serverFreedom ?? 'open',
     isolation: options.isolation ?? 'shadow',
     storagePrefix: options.storagePrefix ?? (app ? '' : 'magid.'),
     fullscreen: app ? 'element' : options.fullscreen ?? 'off',

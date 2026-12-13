@@ -152,7 +152,7 @@ function renderHeader(
   let confirming = false;
   const showEndSession = () => {
     const { sessionId, isLoading } = store.get();
-    if (!sessionId) { replaceChildren(endSession); return; }
+    if (!sessionId || !options.clientConfig.showEndSessionButton) { replaceChildren(endSession); return; }
     replaceChildren(endSession, confirming
       ? h('span', { class: 'mg-app-endSessionConfirm' },
         'End session?',
@@ -225,8 +225,9 @@ function startApp(ctx: Ctx, showMessage: (text: string) => void): void {
   // options show it and the next visit without the parameter keeps it.
   if (options.baseUrl) prefs.set(PREF_KEYS.SERVER_ADDRESS, options.baseUrl);
   client.setBaseUrl(prefs.get(PREF_KEYS.SERVER_ADDRESS, DEFAULT_SERVER));
+  // A bound server always auto-connects; it has no welcome page to wait at.
   // After End session the client opens no session by itself: the welcome page waits for Connect.
-  if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) return;
+  if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED) && options.serverFreedom !== 'bound') return;
   void (async () => {
     const armXml = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
     const storyXml = prefs.get(PREF_KEYS.STORY_XML);

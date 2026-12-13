@@ -55,6 +55,20 @@ Options (the same as the React client's): `chrome: 'full' | 'story'` (default `'
 'off'`, `storagePrefix` (default `magid.`), `clientConfig`. The page's origin must be in the server's
 `magid.server.allowed-cors-origins`.
 
+## Packages
+
+When built by `magid package`, a `config.json` beside the client tells it how the package is configured.
+`main.ts` reads it at startup and translates the scroll's client keys to mount options:
+
+| `config.json` key | Effect |
+|---|---|
+| `client-servers-freedom: "bound"` | Locks the client to `client-server`; hides the connect/disconnect buttons; skips SESSION_ENDED on restart |
+| `client-server` | The server address (resolved relative to the page; with `bound`) |
+| `client-story-freedom: "bound"` | Mounts in `chrome: 'story'` mode; passes `client-story` as the story |
+| `client-controls: "story-only"` | Mounts in `chrome: 'story'` mode (no header, no options, no disconnect) |
+
+A missing or non-JSON `config.json` is silently ignored and the client falls back to its defaults.
+
 ## Status
 
 Version 0.1.0, written by an AI agent (Claude) on 2026-11-08, mirroring magid-client-rct at that date. Known problems
