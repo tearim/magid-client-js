@@ -248,15 +248,48 @@
 :root:not(.mg-edges-plain) .mg-header {
   border-image: linear-gradient(90deg, var(--mg-edge-quiet), var(--mg-crimson) 50%, var(--mg-edge-quiet)) 1;
 }
-.mg-header__status { margin-left: auto; }
-.mg-header__actions { display: flex; gap: var(--mg-space-3); }
+.mg-header__group { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mg-space-3); }
+.mg-header__actions { margin-left: auto; display: flex; gap: var(--mg-space-3); }
+.mg-header__status { margin-inline: var(--mg-space-1); }   /* with the gap, 16px to the actions and to the toggle */
 @container mg (max-width: 640px) {
   .mg-header { padding: 12px 16px; gap: 10px; }
-  .mg-header__actions { flex-basis: 100%; display: grid;
+  .mg-header__group { display: contents; }                 /* two rows: Options, status, toggle; then the actions */
+  .mg-header__status { margin-left: auto; }
+  .mg-header__actions { order: 1; margin-left: 0; flex-basis: 100%; display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mg-space-2); }
   .mg-header__actions .mg-btn { padding: 0 6px; font-size: var(--mg-fs-sm); }
   .mg-header__actions .mg-btn__icon { display: none; }
 }
+
+/* the menu toggle and reading mode (§13) */
+.mg-menu-toggle { min-width: 44px; min-height: 44px; }
+.mg-header[data-menu="reading"] { display: none; }
+.mg-btn.mg-menu-toggle--floating, .mg-menu-hint {   /* .mg-btn: before its own position: relative */
+  position: fixed; z-index: 800;   /* over the story, under the dialogs */
+  top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+}
+.magid-embedded > .mg-menu-toggle--floating, .magid-embedded > .mg-menu-hint { position: absolute; }
+.mg-menu-toggle--floating { background: var(--mg-surface); border-color: var(--mg-line); color: var(--mg-text); }
+@supports (background: color-mix(in srgb, red, blue)) {
+  .mg-menu-toggle--floating:not(:hover, :focus-visible) { background: color-mix(in srgb, var(--mg-surface) 80%, transparent); }
+}
+/* the status as a dot (::after is the hover corner's); none while online */
+.mg-menu-toggle--floating::before {
+  content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--mg-dot-ring);
+}
+.mg-menu-toggle--floating[data-state="online"]::before  { display: none; }
+.mg-menu-toggle--floating[data-state="offline"]::before { background: var(--mg-status-offline); }
+.mg-menu-toggle--floating[data-state="error"]::before   { background: var(--mg-status-error); }
+.mg-menu-hint {
+  margin-right: 52px; min-height: 44px; padding: 0 14px; cursor: pointer;
+  background: var(--mg-surface); color: var(--mg-text); border: 1px solid var(--mg-action);
+  border-radius: var(--mg-r-control); font-size: var(--mg-fs-sm);
+}
+/* the menu opens from the toggle's side (§13.6) */
+.mg-header[data-opened] .mg-header__group > * { animation: mg-menu-in var(--mg-dur-quick) var(--mg-ease); }
+@keyframes mg-menu-in { from { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) { .mg-header[data-opened] .mg-header__group > * { animation: none; } }
 
 .mg-status { display: inline-flex; align-items: center; gap: 8px;
              font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }
@@ -491,7 +524,9 @@
 @supports not (container-type: inline-size) {
   @media (max-width: 640px) {
     .mg-header { padding: 12px 16px; gap: 10px; }
-    .mg-header__actions { flex-basis: 100%; display: grid;
+    .mg-header__group { display: contents; }
+    .mg-header__status { margin-left: auto; }
+    .mg-header__actions { order: 1; margin-left: 0; flex-basis: 100%; display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mg-space-2); }
     .mg-header__actions .mg-btn { padding: 0 6px; font-size: var(--mg-fs-sm); }
     .mg-header__actions .mg-btn__icon { display: none; }
@@ -542,5 +577,6 @@
   .mg-ghost, .mg-modal { border: 1px solid CanvasText; background: Canvas; }
   .mg-btn::after, .mg-input::after, .mg-chip::after, .mg-segmented label::after, .mg-card--hover::after { display: none; }
   .mg-modal::before { display: none; }
+  .mg-menu-toggle--floating::before { forced-color-adjust: none; }
   .mg-status::before { forced-color-adjust: none; }
 }

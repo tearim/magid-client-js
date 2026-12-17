@@ -1,12 +1,14 @@
 import { applyImpliedClasses, type ParsedElement } from '@magiden/client-core';
 import { h, replaceChildren } from '../dom/h';
-import { DEFAULT_SERVER } from '../options';
-import { PREF_KEYS } from '../prefs';
-import type { MagidState } from '../instance';
+import { DEFAULT_SERVER, serverAllowed, storyAllowed } from '../options';
+import { PREF_KEYS, shortcutsEnabled } from '../prefs';
+import type { MagidState, MenuState } from '../instance';
 import { childCtx, watch, watchAll, type Ctx } from '../render/common';
 import { renderMagidRoot } from '../render/root';
+import { menuHint, menuToggle, type MenuStatus } from './menu';
 import { renderOptionsDialog } from './options';
 import { renderLobbyPage, renderWelcomePage } from './pages';
+import { listenToShortcuts } from './shortcuts';
 import { renderStatsDashboard } from './stats';
 import { renderToasts } from './toasts';
 
@@ -15,7 +17,7 @@ import { renderToasts } from './toasts';
 // only the story, the blocked banner and toasts.
 export function renderApp(ctx: Ctx): HTMLElement {
   const { magid } = ctx;
-  const { client, prefs, store, options } = magid;
+  const { prefs, store, options } = magid;
 
   const status = h('span', { class: 'mg-app-statusMsg' });
   let clearStatus = () => {};
@@ -26,15 +28,21 @@ export function renderApp(ctx: Ctx): HTMLElement {
     clearStatus = ctx.scope.timeout(() => { status.textContent = ''; status.hidden = true; }, durationMs);
   };
   status.hidden = true;
-  watch(ctx, (s) => s.error, (error) => { if (error) showMessage(error); });
+  // Server errors go to the status bar; where no status bar is on screen, they are a notice.
+  watch(ctx, (s) => s.error, (error) => {
+    if (!error) return;
+    showMessage(error);
+    const { elements, menu, connected } = store.get();
+    if (options.chrome === 'story' ? elements.length > 0 : menu === 'reading') {
+      magid.addProblem(connected ? error : `Connection lost: ${error}`);
+    }
+  });
 
   const connectDisabled = () => !!store.get().connectivityBlockedError && !prefs.getBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY);
-  // Connect: without a session, a new one opens on the server lobby, where the player picks the story (the server's
-  // first scene waits behind it); with one, the current scene is fetched again.
+  // Connect: opens a session (the instance's connect); with one, the current scene is fetched again.
   const connect = () => {
     prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
-    if (!store.get().sessionId) magid.enterLobby();
-    void client.send('');
+    void magid.connect();
   };
   const handleConnect = () => {
     if (!store.get().baseUrl) openOptions(true);
@@ -43,16 +51,16 @@ export function renderApp(ctx: Ctx): HTMLElement {
 
   // A remembered server (client lobby): connect to it.
   const connectTo = (url: string) => {
+    if (!magid.setBaseUrl(url)) return;
     prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
-    client.setBaseUrl(url);
     connect();
   };
 
   // The menu's classes (implied ones too) also go on <main>, as story CSS expects.
   const main = h('main', { class: 'mg-app-main' });
-  watchAll(ctx, [(s) => s.menuClass, (s) => s.envVars, (s) => s.lobby], () => {
-    const { menuClass, envVars, lobby } = store.get();
-    main.className = ['mg-app-main', !lobby && applyImpliedClasses(menuClass, envVars)].filter(Boolean).join(' ');
+  watchAll(ctx, [(s) => s.menuClass, (s) => s.envVars, (s) => s.lobby, (s) => s.menu], () => {
+    const { menuClass, envVars, lobby, menu } = store.get();
+    main.className = ['mg-app-main', options.chrome === 'full' && menu === 'reading' && 'mg-app-mainReading', !lobby && applyImpliedClasses(menuClass, envVars)].filter(Boolean).join(' ');
   });
 
   const banner = h('div', { class: 'mg-app-blockedBanner', attrs: { role: 'alert' } });
@@ -75,7 +83,8 @@ export function renderApp(ctx: Ctx): HTMLElement {
   // The screen is rebuilt when what it shows changes: a new batch of elements (every response), or another page.
   let screen: Ctx | undefined;
   const screenKey = (s: MagidState): ParsedElement[] | string =>
-    s.lobby && s.serverConnected && options.chrome !== 'story' ? 'lobby'
+    s.opening && (options.chrome !== 'story' || s.elements.length === 0) ? 'none'
+    : s.lobby && s.serverConnected && options.chrome !== 'story' ? 'lobby'
     : s.elements.length > 0 ? s.elements
       : s.isLoading ? 'none'
         : options.chrome === 'story' ? 'status'
@@ -100,11 +109,13 @@ export function renderApp(ctx: Ctx): HTMLElement {
 
   const shell = h('div', { class: 'mg-app-shell' });
   const dialogs = h('div');
+  let dialogOpen = false;
   const openOptions = (focusOnUrl = false) => {
+    dialogOpen = true;
     const dialog = childCtx(ctx);
-    const close = () => { dialog.scope.dispose(); replaceChildren(dialogs); };
+    const close = () => { dialogOpen = false; dialog.scope.dispose(); replaceChildren(dialogs); };
     replaceChildren(dialogs, renderOptionsDialog(dialog, {
-      onBaseUrlChange: (url) => client.setBaseUrl(url),
+      onBaseUrlChange: (url) => { magid.setBaseUrl(url); },
       onClose: close,
       onMessage: showMessage,
       onOpenStats: () => { close(); openStats(); },
@@ -112,8 +123,9 @@ export function renderApp(ctx: Ctx): HTMLElement {
     }));
   };
   const openStats = () => {
+    dialogOpen = true;
     const dashboard = childCtx(ctx);
-    const close = () => { dashboard.scope.dispose(); replaceChildren(dialogs); };
+    const close = () => { dialogOpen = false; dashboard.scope.dispose(); replaceChildren(dialogs); };
     replaceChildren(dialogs, renderStatsDashboard(dashboard, close));
   };
 
@@ -123,8 +135,10 @@ export function renderApp(ctx: Ctx): HTMLElement {
     return shell;
   }
 
-  replaceChildren(shell, renderHeader(ctx, status, handleConnect, connectDisabled, () => openOptions()), banner, main, dialogs, renderToasts(ctx));
-  startApp(ctx, showMessage);
+  const header = renderHeader(ctx, status, handleConnect, connectDisabled, () => openOptions());
+  listenToShortcuts(ctx, { ...header.menu, openOptions: () => openOptions(), dialogOpen: () => dialogOpen });
+  replaceChildren(shell, header.element, banner, main, dialogs, renderToasts(ctx));
+  startApp(ctx);
   // Save the URL to history once a session is established, with the server's name once it is known.
   watch(ctx, (s) => s.sessionId, (sessionId) => { if (sessionId) magid.urlHistory.add(store.get().baseUrl); });
   watchAll(ctx, [(s) => s.sessionId, (s) => s.serverName], () => {
@@ -136,9 +150,13 @@ export function renderApp(ctx: Ctx): HTMLElement {
 
 function renderHeader(
   ctx: Ctx, status: HTMLElement, onConnect: () => void, connectDisabled: () => boolean, onOptions: () => void,
-): HTMLElement {
-  const { client, store, options } = ctx.magid;
+): { element: HTMLElement; menu: { toggleMenu?: () => void; collapseMenu?: () => void } } {
+  const { client, store, options, prefs, host } = ctx.magid;
   const spinner = h('span', { class: 'mg-app-spinner', attrs: { 'aria-label': 'Loading' } });
+  const statusNow = (): MenuStatus => {
+    const { connected, connectivityBlockedError } = store.get();
+    return connectivityBlockedError ? 'error' : connected ? 'online' : 'offline';
+  };
   const conn = h('span', { class: 'mg-status mg-header__status', attrs: { role: 'status' } });
   const reset = h('button', {
     class: 'mg-btn mg-ghost mg-btn--warm', title: "Load the story's file again and start it from the beginning",
@@ -152,7 +170,7 @@ function renderHeader(
   let confirming = false;
   const showEndSession = () => {
     const { sessionId, isLoading } = store.get();
-    if (!sessionId || !options.clientConfig.showEndSessionButton) { replaceChildren(endSession); return; }
+    if (!sessionId || !options.clientConfig.showEndSessionButton || options.serverFreedom === 'bound') { replaceChildren(endSession); return; }
     replaceChildren(endSession, confirming
       ? h('span', { class: 'mg-app-endSessionConfirm' },
         'End session?',
@@ -171,10 +189,10 @@ function renderHeader(
   };
 
   watchAll(ctx, [(s) => s.isLoading, (s) => s.connected, (s) => s.allowedCommands, (s) => s.sessionId, (s) => s.connectivityBlockedError], () => {
-    const { isLoading, connected, connectivityBlockedError } = store.get();
+    const { isLoading, connectivityBlockedError } = store.get();
     spinner.hidden = !isLoading;
-    conn.dataset.state = connected ? 'online' : 'offline';
-    conn.textContent = connected ? 'Online' : 'Offline';
+    conn.dataset.state = statusNow();
+    conn.textContent = { online: 'Online', offline: 'Offline', error: 'Error' }[statusNow()];
     // the server's allowed-commands (can) and the caller's categories (mayUse) must both allow a control
     reset.hidden = !(client.can('reload-xml') && client.mayUse('restart'));
     reset.disabled = isLoading;
@@ -186,18 +204,61 @@ function renderHeader(
     showEndSession();
   });
 
-  // the UI kit's header (magid-ui-kit.md §5.10), as magid-client-rct's App.tsx
-  return h('header', { class: 'mg-header mg-chrome' },
-    h('button', {
-      class: 'mg-btn mg-ghost mg-btn--neutral', attrs: { 'aria-haspopup': 'dialog' }, on: { click: onOptions },
-    }, icon(ICON_OPTIONS, 1.5), 'Options'),
-    conn, status, spinner,
-    h('div', { class: 'mg-header__actions' }, reset, connect, endSession),
+  // the UI kit's header (magid-ui-kit.md §5.6, §13), as magid-client-rct's App.tsx
+  const optionsButton = h('button', {
+    class: 'mg-btn mg-ghost mg-btn--neutral', attrs: { 'aria-haspopup': 'dialog' }, on: { click: onOptions },
+  }, icon(ICON_OPTIONS), 'Options');
+  const actionsId = `mg-header-actions-${++headerCount}`;
+  const element = h('header', { class: 'mg-header mg-chrome' },
+    h('div', { class: 'mg-header__group', id: actionsId },
+      optionsButton, status, spinner, h('div', { class: 'mg-header__actions' }, reset, connect, endSession)),
+    conn,
   );
+
+  // The menu: the toggle moves between the header and the story's corner, where it floats beside the shell (the
+  // container of the kit's container queries may hold fixed elements back). When the focus was in the part that goes, it
+  // stays with the toggle.
+  const menuFixed = options.menus === 'always';
+  const changeMenu = (next: MenuState) => {
+    if (next === store.get().menu) return;
+    const focused = (host.root.getRootNode() as Document | ShadowRoot).activeElement;
+    const takeFocus = !!focused && (element.contains(focused) || focused === toggle.element);
+    element.toggleAttribute('data-opened', next === 'expanded');
+    ctx.magid.setMenu(next);
+    if (takeFocus) toggle.element.focus();
+  };
+  const toggleMenu = () => changeMenu(store.get().menu === 'reading' ? 'expanded' : 'reading');
+  const toggle = menuToggle(actionsId, toggleMenu);
+  let hint: Ctx | undefined;
+  ctx.scope.add(() => toggle.element.remove());
+  watchAll(ctx, [(s) => s.menu, (s) => s.connected, (s) => s.connectivityBlockedError], () => {
+    const { menu } = store.get();
+    const shortcuts = shortcutsEnabled(prefs);
+    if (shortcuts) optionsButton.setAttribute('aria-keyshortcuts', 'O Alt+O');
+    else optionsButton.removeAttribute('aria-keyshortcuts');
+    optionsButton.title = shortcuts ? 'Options (O)' : '';
+    element.dataset.menu = menu;
+    if (menuFixed) return;
+    toggle.show(menu === 'expanded', statusNow(), shortcuts);
+    const place = menu === 'reading' ? host.root : element;
+    if (toggle.element.parentNode === place) return;
+    place.appendChild(toggle.element);
+    hint?.scope.dispose();
+    hint = undefined;
+    if (menu === 'reading') {
+      hint = childCtx(ctx);
+      menuHint(hint);
+    }
+  });
+
+  return { element, menu: menuFixed ? {} : { toggleMenu, collapseMenu: () => changeMenu('reading') } };
 }
 
+let headerCount = 0;
+
 // The header's button icons (16×16, stroked in the button's colour), the same paths as rct's.
-const ICON_OPTIONS = ['M2 4h12M2 8h12M2 12h12'];
+// Options: sliders; a circle is a path of two arcs here.
+const ICON_OPTIONS = ['M2 4h6M11 4h3M2 12h3M8 12h6', 'M8 4a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0', 'M5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0'];
 const ICON_RESTART = ['M4 3v10', 'M12.5 3.5 6.5 8l6 4.5z'];
 const ICON_REFRESH = ['M13 8a5 5 0 1 1-1.5-3.55', 'M13 2.5v3h-3'];
 const ICON_CONNECT = ['M6 2v3M10 2v3', 'M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z', 'M8 11v3'];
@@ -218,36 +279,53 @@ function icon(paths: string[], strokeWidth = 1.6): SVGSVGElement {
   return svg;
 }
 
-// Startup of the full chrome: the saved server, and the saved story when "Auto-load XML on startup" is on.
-function startApp(ctx: Ctx, showMessage: (text: string) => void): void {
-  const { client, prefs, options } = ctx.magid;
-  // A server the app was mounted with (the page link's magidServer) wins over the saved one and is saved, so the
-  // options show it and the next visit without the parameter keeps it.
+// The story the page's link asks for. On a reload it isn't begun again: the session, or its end, stays as the player
+// left it.
+function linkedStory({ magid: { store, prefs, options } }: Ctx): string | undefined {
+  const settled = store.get().sessionId || prefs.getBoolean(PREF_KEYS.SESSION_ENDED);
+  return options.reloaded && settled ? undefined : options.linkStory;
+}
+
+// Startup of the full chrome: the link's story, or the saved one when "Auto-load XML on startup" is on.
+function startApp(ctx: Ctx): void {
+  const { magid } = ctx;
+  const { client, prefs, options, store } = magid;
+  // A server the app was mounted with (the page link's) wins over the saved one and is saved, so the options show it
+  // and the next visit without the parameter keeps it.
+  // With closed servers, a saved server outside the pool gives way to the pool's first.
   if (options.baseUrl) prefs.set(PREF_KEYS.SERVER_ADDRESS, options.baseUrl);
-  client.setBaseUrl(prefs.get(PREF_KEYS.SERVER_ADDRESS, DEFAULT_SERVER));
-  // A bound server always auto-connects; it has no welcome page to wait at.
-  // After End session the client opens no session by itself: the welcome page waits for Connect.
-  if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED) && options.serverFreedom !== 'bound') return;
+  const savedUrl = prefs.get(PREF_KEYS.SERVER_ADDRESS, options.defaultServer ?? DEFAULT_SERVER);
+  magid.setBaseUrl(serverAllowed(options, savedUrl) ? savedUrl : options.servers[0]);
+
+  const linked = linkedStory(ctx);
   void (async () => {
-    const armXml = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
-    const storyXml = prefs.get(PREF_KEYS.STORY_XML);
-    if (armXml && storyXml) {
-      await client.send('');
-      if (!(await ctx.magid.selectStory(storyXml))) showMessage('Failed to load saved XML');
+    if (linked) {
+      await magid.beginLinkedStory(linked);
+      return;
     }
-    void client.send('');
+    // A bound server always auto-connects; it has no welcome page to wait at.
+    // After End session the client opens no session by itself: the welcome page waits for Connect.
+    if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED) && options.serverFreedom !== 'bound') return;
+    const storyXml = prefs.get(PREF_KEYS.STORY_XML);
+    if (prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML) && storyXml && storyAllowed(options, storyXml)) {
+      if (store.get().sessionId) await client.send('');  // the stored session may be gone; this replaces it
+      if (await magid.beginStory(storyXml)) return;
+      magid.addProblem('Failed to load saved XML');
+    }
+    await magid.connect();
   })();
 }
 
-// Startup of the story-only chrome: the operator chose server and story (mount options); a stored session resumes
-// where the player left off, and only a new session (none stored, or the stored one expired) loads the story.
+// Startup of the story-only chrome: the operator (or the link) chose server and story; a stored session resumes where
+// the player left off, and only a new session loads the story: with closed stories and none named, the first of them.
 function startStory(ctx: Ctx): void {
-  const { client, store, options } = ctx.magid;
-  client.setBaseUrl(options.baseUrl ?? DEFAULT_SERVER);
+  const { magid } = ctx;
+  const { prefs, options } = magid;
+  const savedServer = options.mode === 'app' ? prefs.get(PREF_KEYS.SERVER_ADDRESS) : '';
+  magid.setBaseUrl(options.baseUrl ?? options.servers[0] ?? options.defaultServer ?? (savedServer || DEFAULT_SERVER));
+  const linked = linkedStory(ctx);
   void (async () => {
-    const storedSession = store.get().sessionId;
-    await client.send('');
-    const newSession = !storedSession || store.get().sessionId !== storedSession;
-    if (options.story && newSession && await ctx.magid.selectStory(options.story)) await client.send('');
+    if (linked && await magid.beginLinkedStory(linked)) return;
+    await magid.beginOperatorStory(options.story ?? options.stories?.[0]);
   })();
 }

@@ -44,7 +44,10 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
 
 ## Architecture (`src/`)
 
-- `main.ts`: the full-app entry. Fetches `config.json` beside the page (written by `magid package`), maps its keys to `MagidMountOptions` (`serverFreedom`, `baseUrl`, `clientConfig.showEndSessionButton`, `chrome`, `story`), then calls `mountMagid`. A missing or HTML response is silently skipped.
+- `main.ts` → `startApp.ts`: the full app's entry. Reads `config.json` beside the page (`runtimeConfig.ts`, written by
+  `magid package`) and the page's link (`pageLink.ts`: `server`, `story`, `menus`, `theme`) into `MagidMountOptions`; the
+  configuration wins. These modules and their tests are rct's, with only the import paths changed: change them there and
+  copy them here. `instance.ts` enforces the freedoms (`setBaseUrl`, `selectStory`, `beginStory`).
 - `mount.ts`: `mountMagid(element, options)` (options in `options.ts`, as in rct). Builds the instance's `MagidHost`
   (keys, fullscreen, `-mg-window-*`, overlay and stylesheet targets: the page for `mode: 'app'`, the element when
   embedded; shadow root by default) and injects the app CSS (`styles/app.css`, imported `?inline`) into the shadow
@@ -61,9 +64,10 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
   `detached.ts` (`DETACHED_ELEMENT_RENDERERS`, `INPUT_TYPES`: add new types there), `stream.ts` (streamed texts: the
   core's `stream` nodes as one reused span per stream, plain text kept current from `state.streams`; classes from the core's `streamClassName`, as rct's `StreamText`; the instance's client runs with `streams: true` and `dispose()` closes the connection). Typed texts re-render their DOM on
   every typing step; detached elements and images are built once and reused, so inputs keep focus and state.
-- `ui/`: the app around the story: `app.ts` (shell, header, screens, startup, story-only chrome; `serverFreedom: 'bound'` skips SESSION_ENDED and the lobby, hides the disconnect button via `clientConfig.showEndSessionButton`), `pages.ts` (the
+- `ui/`: the app around the story: `app.ts` (shell, header, screens, startup, story-only chrome; `serverFreedom: 'bound'` connects by itself and has no End session; the menu toggle and reading mode, `menu.ts`, and the
+  shortcuts, `shortcuts.ts`: magid-ui-kit.md §13, §14), `pages.ts` (the
   client lobby: servers; the server lobby: stories with ▶ Begin, as rct), `options.ts`, `stats.ts`, `toasts.ts`. The
-  instance's `lobby`, `beginStory`, `enterLobby` and `endSession` follow rct's store (an ended session stays ended). The screen is rebuilt per batch of elements (the core clears them while
+  instance's `lobby`, `opening`, `connect`, `beginStory`, `beginLinkedStory`, `beginOperatorStory` and `endSession` follow rct's store (an ended session stays ended). The screen is rebuilt per batch of elements (the core clears them while
   a request runs), like rct.
 - `dom/`: framework-free DOM helpers — `h` (element builder), `html.ts` (core HTML tree → DOM), `text.ts` (line breaks
   and typing-style spans, a port of rct's `renderText.tsx`), `typewriter.ts` (plays `typingSchedule`),
@@ -75,6 +79,6 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
   `:root` and `:host`, the `mg-` components such as `.mg-btn`, `.mg-modal`, `.mg-header`). `mount.ts` injects it before
   `app.css`. Change it in rct and copy it here. The theme (`ui/theme.ts`, rct's) is set before the first paint by
   `index.html`; `ui/logo.ts` is rct's `MagidLogo`; `ui/dialogFocus.ts` is rct's `useDialogFocus` for a `Scope`.
-  `public/` holds rct's icons (rendered there by `npm run icons`).
-- Tests: `render/render.test.ts` (renderers with fake timers), `mount.test.ts` (mounting against a fake server);
+  `public/` holds rct's icons (the owner's ready-made files, magid-ui-kit.md §9).
+- Tests: `startup.test.ts` and `menu.test.ts` are rct's, without React; `render/render.test.ts` (renderers with fake timers), `mount.test.ts` (mounting against a fake server);
   helpers in `test/helpers.ts`.

@@ -1,5 +1,6 @@
 import { h, replaceChildren } from '../dom/h';
-import { PREF_KEYS } from '../prefs';
+import { storyAllowed } from '../options';
+import { PREF_KEYS, shortcutsEnabled } from '../prefs';
 import { watch, watchAll, type Ctx } from '../render/common';
 import { dialogFocus } from './dialogFocus';
 import { getThemePref, setThemePref, type ThemePref } from './theme';
@@ -27,7 +28,11 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   });
   const history = h('datalist', { id: 'magid-url-history' }, ...magid.urlHistory.get().map((u) => h('option', { value: u })));
 
-  let selectedXml = prefs.get(PREF_KEYS.STORY_XML);
+  // With closed or bound servers (config.json) the client's servers are fixed: there is no address to set here. With
+  // closed stories, only the client's are listed.
+  const serversFixed = magid.options.serverFreedom !== 'open';
+  const savedXml = prefs.get(PREF_KEYS.STORY_XML);
+  let selectedXml = savedXml && storyAllowed(magid.options, savedXml) ? savedXml : '';
   const xmlSelect = h('select', { id: 'mg-xml', class: 'mg-select mg-ghost', on: { change: () => { selectedXml = xmlSelect.value; showXml(); } } });
   const refresh = h('button', {
     class: 'mg-btn mg-ghost mg-btn--icon mg-btn--neutral', title: 'Refresh XML list from server',
@@ -62,7 +67,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   watch(ctx, (s) => s.xmlList, (xmlList) => {
     replaceChildren(xmlSelect,
       h('option', { value: '' }, '— none —'),
-      ...(Array.isArray(xmlList) ? xmlList : []).map((x) => h('option', { value: x.path }, x.name || x.path)),
+      ...(Array.isArray(xmlList) ? xmlList : []).filter((x) => storyAllowed(magid.options, x.path)).map((x) => h('option', { value: x.path }, x.name || x.path)),
     );
     xmlSelect.value = selectedXml;
   });
@@ -117,6 +122,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   const ignoreTimelines = check(PREF_KEYS.NARRATION_IGNORE_TIMELINES, 'Ignore narration timelines');
   const ignoreTextTL = check(PREF_KEYS.NARRATION_IGNORE_TEXT_TL, 'Ignore text timelines (skip typewriter)');
   const ignoreMaximize = check(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, 'Ignore maximization requests');
+  const shortcuts = h('input', { type: 'checkbox', checked: shortcutsEnabled(prefs) });
   const debugConnectivity = check(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, 'Debug mode: Always allow connectivity');
 
   const storedVolume = parseFloat(prefs.get(PREF_KEYS.MUSIC_VOLUME, ''));
@@ -130,15 +136,16 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   showVolume();
 
   const save = () => {
-    prefs.set(PREF_KEYS.SERVER_ADDRESS, serverAddr.value);
+    if (!serversFixed) prefs.set(PREF_KEYS.SERVER_ADDRESS, serverAddr.value);
     prefs.set(PREF_KEYS.STORY_XML, selectedXml);
     prefs.setBoolean(PREF_KEYS.STARTUP_ARM_XML, startupArm.box.checked);
     prefs.setBoolean(PREF_KEYS.NARRATION_IGNORE_TIMELINES, ignoreTimelines.box.checked);
     prefs.setBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL, ignoreTextTL.box.checked);
     prefs.setBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, ignoreMaximize.box.checked);
     prefs.setBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, debugConnectivity.box.checked);
+    prefs.setBoolean(PREF_KEYS.SHORTCUTS, shortcuts.checked);
     prefs.setDouble(PREF_KEYS.MUSIC_VOLUME, parseFloat(volume.value));
-    props.onBaseUrlChange(serverAddr.value);
+    if (!serversFixed) props.onBaseUrlChange(serverAddr.value);
     props.onClose();
   };
 
@@ -181,12 +188,14 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
 
   const modal = h('div', { class: 'mg-modal', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mg-opt-title' } },
     h('h2', { id: 'mg-opt-title', class: 'mg-modal__title' }, 'Options'),
-    h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, 'Server address'), serverAddr, history),
+    serversFixed ? null
+      : h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, 'Server address'), serverAddr, history),
     theme,
     storySection,
     ignoreTimelines.row,
     ignoreTextTL.row,
     ignoreMaximize.row,
+    h('label', { class: 'mg-check' }, shortcuts, 'Keyboard shortcuts (M: menu, O: Options)'),
     debugConnectivity.row,
     h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, volumeLabel), volume),
     h('div', { class: 'mg-modal__actions' },

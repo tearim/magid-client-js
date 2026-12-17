@@ -110,6 +110,7 @@ describe('mountMagid', () => {
   });
 
   it('runs the full app with its chrome and unprefixed storage', async () => {
+    localStorage.setItem(STORAGE_KEYS.SESSION_ID, 'sess-1');  // a story is being played
     fakeServer(batch);
     handle = await mount(element, { mode: 'app' });
 

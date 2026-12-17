@@ -202,6 +202,11 @@
   font-size: var(--mg-fs-sm);
 }
 
+/* Reading mode: the corner under the floating menu toggle stays free at the story's start (magid-ui-kit.md §13.3). */
+.mg-app-mainReading {
+  padding-top: calc(60px + env(safe-area-inset-top));
+}
+
 .mg-app-main {
   flex: 1;
   display: flex;
@@ -482,6 +487,11 @@
 
 .mg-toast-toastClosing {
   animation: mg-toastOut 0.4s ease-in forwards;
+}
+
+.mg-toast-showMenu {
+  display: flex;
+  margin-top: var(--mg-space-2);
 }
 
 .mg-toast-toastActions {

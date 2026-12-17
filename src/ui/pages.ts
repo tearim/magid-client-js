@@ -1,5 +1,6 @@
 import { h, replaceChildren, type Child } from '../dom/h';
 import { watchAll, type Ctx } from '../render/common';
+import { normalizeServer, storyAllowed } from '../options';
 import { magidLogo } from './logo';
 import { serverTints } from './serverTints';
 
@@ -25,10 +26,16 @@ export function renderWelcomePage(
 ): HTMLElement {
   // servers connected to before, each in its own quiet hue; a card's Connect shows on hover or keyboard focus (always
   // on touch screens). Their stories are listed in the server lobby.
-  const servers = ctx.magid.urlHistory.entries();
+  // With closed or bound servers (config.json) they are the client's own, each with the name its session announced, if it
+  // has been visited: there is no address to set and no unknown server to warn about.
+  const visited = ctx.magid.urlHistory.entries();
+  const serversFixed = ctx.magid.options.serverFreedom !== 'open';
+  const servers = serversFixed
+    ? ctx.magid.options.servers.map((url) => visited.find((entry) => normalizeServer(entry.url) === url) ?? { url, name: undefined })
+    : visited;
   const tints = serverTints(servers.map((server) => server.url));
   const serverList = servers.length > 0 && connectTo
-    ? h('ul', { class: 'mg-welcome-servers', attrs: { 'aria-label': 'Servers you connected to before' } },
+    ? h('ul', { class: 'mg-welcome-servers', attrs: { 'aria-label': serversFixed ? 'Servers' : 'Servers you connected to before' } },
       ...servers.map(({ url, name }, i) => {
         const label = name ?? hostOf(url);
         return h('li', { class: 'mg-card mg-card--hover mg-tint mg-welcome-server', attrs: { 'data-cat': String(tints[i]) } },
@@ -52,18 +59,21 @@ export function renderWelcomePage(
         : magidLogo('xml', 'mg-welcome-logo'),
       h('h1', { class: 'mg-welcome-title' }, serverName ?? 'Welcome to the Magid Client'),
       serverDescription ? h('p', { class: 'mg-welcome-body' }, serverDescription) : null,
-      h('p', { class: 'mg-welcome-body' },
+      servers.length > 1 && serversFixed ? h('p', { class: 'mg-welcome-body' }, 'Choose a server to connect to.')
+      : h('p', { class: 'mg-welcome-body' },
         'Press ',
         h('button', {
           type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', disabled: connectDisabled,
           on: { click: onConnect },
         }, 'Connect'),
-        ' to connect to a Magid server. Press ',
-        h('button', { type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: onOptions } }, 'Options'),
-        ' if you need to set the server address.',
+        ...(serversFixed ? [' to connect.'] : [
+          ' to connect to a Magid server. Press ',
+          h('button', { type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: onOptions } }, 'Options'),
+          ' if you need to set the server address.',
+        ]),
       ),
       serverList,
-      h('p', { class: 'mg-card mg-msg mg-msg--warning mg-welcome-warning' },
+      serversFixed ? null : h('p', { class: 'mg-card mg-msg mg-msg--warning mg-welcome-warning' },
         h('span', { class: 'mg-msg__icon', attrs: { 'aria-hidden': 'true' } }, '⚠'),
         'Be careful with unknown servers — they can contain malicious content.',
       ),
@@ -86,7 +96,8 @@ function storyCard(title: string, detail: string, onBegin: () => void, disabled:
 
 // The server lobby: who the server is, and the stories to begin there: the one the server starts with, the last five
 // played on it, then all it lists (the last two only where the player may choose a story). A new session waits here;
-// its first scene shows when the player begins the default story.
+// its first scene shows when the player begins the default story. With the client's stories closed (config.json), it
+// offers only those the server lists, and not the default story, which may be another.
 export function renderLobbyPage(ctx: Ctx): HTMLElement {
   const { magid } = ctx;
   const root = h('div', { class: 'mg-lobby-root mg-chrome' });
@@ -102,8 +113,9 @@ export function renderLobbyPage(ctx: Ctx): HTMLElement {
     const servers = magid.urlHistory.entries();
     const here = servers.findIndex((server) => server.url === baseUrl);
     const tint = here >= 0 ? serverTints(servers.map((server) => server.url))[here] : undefined;
-    const played = here >= 0 ? servers[here].stories : [];
-    const stories = Array.isArray(xmlList) ? xmlList : [];
+    const closedStories = !!magid.options.stories;
+    const played = (here >= 0 ? servers[here].stories : []).filter((story) => storyAllowed(magid.options, story.path));
+    const stories = (Array.isArray(xmlList) ? xmlList : []).filter((story) => storyAllowed(magid.options, story.path));
     const begin = (path?: string) => () => void magid.beginStory(path);
 
     replaceChildren(root,
@@ -120,7 +132,7 @@ export function renderLobbyPage(ctx: Ctx): HTMLElement {
         ),
         serverDescription ? h('p', { class: 'mg-lobby-description' }, serverDescription) : null,
       ),
-      section('mg-lobby-start', ['Begin'],
+      closedStories && canChoose ? null : section('mg-lobby-start', ['Begin'],
         h('ul', { class: 'mg-lobby-stories' },
           storyCard('Default story', 'the one the server starts with', begin(), isLoading))),
       canChoose && played.length > 0
@@ -129,11 +141,11 @@ export function renderLobbyPage(ctx: Ctx): HTMLElement {
             ...played.map((story) => storyCard(story.name || fileName(story.path), story.path, begin(story.path), isLoading))))
         : null,
       canChoose
-        ? section('mg-lobby-all', ['All stories ', h('span', { class: 'mg-lobby-storyCount' }, String(stories.length))],
+        ? section('mg-lobby-all', [closedStories ? 'Stories ' : 'All stories ', h('span', { class: 'mg-lobby-storyCount' }, String(stories.length))],
           stories.length > 0
             ? h('ul', { class: 'mg-lobby-stories' },
               ...stories.map((story) => storyCard(story.name || fileName(story.path), story.path, begin(story.path), isLoading)))
-            : h('p', { class: 'mg-lobby-noStories' }, 'This server lists no stories.'))
+            : h('p', { class: 'mg-lobby-noStories' }, closedStories ? 'This server lists none of the stories offered here.' : 'This server lists no stories.'))
         : null,
     );
   });

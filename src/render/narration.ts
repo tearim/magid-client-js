@@ -62,6 +62,9 @@ function buildNarration(ctx: Ctx, data: NarrationResponse, onComplete?: () => vo
   let completed = false;
   let typing: Ctx | undefined;
   let typingKey = '';
+  // Known to the shortcuts (ui/shortcuts.ts): Esc skips this text before it collapses the menu.
+  const { typingTexts } = magid;
+  scope.add(() => typingTexts.delete(div));
 
   const render = () => {
     const typingStyle = typingStyleOf(className);
@@ -85,10 +88,12 @@ function buildNarration(ctx: Ctx, data: NarrationResponse, onComplete?: () => vo
     typingKey = key;
     typing?.scope.dispose();
     typing = childCtx(ctx);
+    typingTexts.add(div);
     const clean = resolveCleanText(timeline);
     runTypewriter(typing.scope, timeline, config, skip, (shown) => {
       visible = shown;
       render();
+      if (shown === clean) typingTexts.delete(div);
       if (shown === clean && !completed) {
         completed = true;
         // After the caller has placed this narration.
@@ -110,6 +115,9 @@ function buildNarration(ctx: Ctx, data: NarrationResponse, onComplete?: () => vo
   });
   // Escape skips the timeline: the window in the full app, the Magid area (while it has focus) when embedded.
   scope.listen(magid.host.keyTarget, 'keydown', (e) => {
+    // an Esc that closes a dialog skips nothing
+    const target = e.composedPath()[0];
+    if (e.defaultPrevented || (target instanceof Element && target.closest('[role="dialog"]'))) return;
     if ((e as KeyboardEvent).key === 'Escape' && !skip) {
       skip = true;
       type();

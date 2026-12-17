@@ -58,16 +58,27 @@ Options (the same as the React client's): `chrome: 'full' | 'story'` (default `'
 ## Packages
 
 When built by `magid package`, a `config.json` beside the client tells it how the package is configured.
-`main.ts` reads it at startup and translates the scroll's client keys to mount options:
+`startApp.ts` reads it at startup and translates the scroll's client keys to mount options:
 
 | `config.json` key | Effect |
 |---|---|
-| `client-servers-freedom: "bound"` | Locks the client to `client-server`; hides the connect/disconnect buttons; skips SESSION_ENDED on restart |
-| `client-server` | The server address (resolved relative to the page; with `bound`) |
-| `client-story-freedom: "bound"` | Mounts in `chrome: 'story'` mode; passes `client-story` as the story |
-| `client-controls: "story-only"` | Mounts in `chrome: 'story'` mode (no header, no options, no disconnect) |
+| `client-servers-freedom` | `open`; `closed`: only the servers of `client-servers`; `bound`: only `client-server`, connected by itself, with no End session |
+| `client-server` | The one server (`bound`), or the one an open client starts on while the player has none saved; absolute or relative to the page |
+| `client-story-freedom` | `open`; `closed`: only `client-stories`; `bound` (on a bound server): only `client-story`, or the server's default, and nothing around it |
+| `client-controls` | `full`, or `story-only`: no header, lobby or Options |
 
-A missing or non-JSON `config.json` is silently ignored and the client falls back to its defaults.
+The same file as magid-client-rct's, read by the same code (`runtimeConfig.ts`). Without it (or with an HTML page in its
+place) the player chooses servers and stories; one the client can't follow is shown as an error instead of the app.
+
+## Sharing a story: the link
+
+```
+https://host/?server=/magid&story=aliasworld/alias-world.xml&menus=none&theme=dark
+```
+
+`server` (or `magidServer`), `story` (begins at once; a reload never begins it again), `menus` (`none`, `minimize`,
+`full`, `always`) and `theme` (`light`, `dark`, `default`), as in magid-client-rct, whose README has the details. A link
+only asks: `config.json` and the server decide.
 
 ## Status
 

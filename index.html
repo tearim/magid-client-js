@@ -15,6 +15,9 @@
     (function () {
       var pref = 'system';
       try { pref = localStorage.getItem('magid-theme') || 'system'; } catch (e) {}
+      // a shared link's ?theme= wins for this visit (src/config/pageLink.ts)
+      var linked = (/[?&]theme=(light|dark|default|system)(?=&|#|$)/i.exec(location.href) || [])[1];
+      if (linked) pref = linked.toLowerCase() === 'default' ? 'system' : linked.toLowerCase();
       var dark = pref === 'dark' ||
         (pref === 'system' && window.matchMedia &&
          window.matchMedia('(prefers-color-scheme: dark)').matches);

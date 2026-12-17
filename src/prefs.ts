@@ -25,8 +25,18 @@ export const PREF_KEYS = {
   MUSIC_VOLUME:               'music.volume',
   // The player pressed End session: no connect at startup until they connect again.
   SESSION_ENDED:              'session.ended',
+  // The header: 'expanded' or 'reading' (magid-ui-kit.md §13.5); the hint at its toggle was shown.
+  MENU:                       'magid-menu',
+  MENU_HINT_SHOWN:            'magid-menu-hint',
+  // 'false': the letter shortcuts are switched off (§14). On by default: read it with shortcutsEnabled.
+  SHORTCUTS:                  'magid-shortcuts',
   // Session id / file request token are persisted by @magiden/client-core (STORAGE_KEYS) through these prefs.
 } as const;
+
+/** Whether the player has the keyboard shortcuts on (the default). */
+export function shortcutsEnabled(prefs: Prefs): boolean {
+  return prefs.get(PREF_KEYS.SHORTCUTS, 'true') !== 'false';
+}
 
 const URL_HISTORY_KEY = 'server.address.history';
 const URL_HISTORY_MAX = 10;

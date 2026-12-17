@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { applyTheme, getThemePref, setThemePref, THEME_KEY } from './theme';
+import { applyTheme, getThemePref, setThemePref, setVisitTheme, THEME_KEY } from './theme';
 
 function osPrefersDark(dark: boolean) {
   window.matchMedia = ((query: string) => ({
@@ -11,6 +11,7 @@ function osPrefersDark(dark: boolean) {
 
 describe('theme', () => {
   beforeEach(() => {
+    setVisitTheme(null);
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.removeAttribute('data-theme-pref');
@@ -40,6 +41,23 @@ describe('theme', () => {
     applyTheme('system');
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('a visit’s theme beats the stored one and is not stored', () => {
+    setThemePref('light');
+
+    setVisitTheme('dark');
+
+    expect([document.documentElement.getAttribute('data-theme'), getThemePref(), localStorage.getItem(THEME_KEY)])
+      .toEqual(['dark', 'dark', 'light']);
+  });
+
+  it('a choice ends the visit’s theme', () => {
+    setVisitTheme('dark');
+
+    setThemePref('light');
+
+    expect([document.documentElement.getAttribute('data-theme'), getThemePref()]).toEqual(['light', 'light']);
   });
 
   it('a chosen theme beats the OS', () => {

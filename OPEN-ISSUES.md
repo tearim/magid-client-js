@@ -14,6 +14,14 @@ Each entry: what's wrong, where, why it matters, and a suggested fix.
 - Fix idea: remember the focused input's `input-name` and caret when the story screen is torn down, and restore them in
   the next screen; or (core) keep the previous elements during an `update-symbol` request.
 
+## Header
+
+### U1. The header's buttons don't follow the screen (2026-12-17)
+- magid-client-rct's header offers only what does something on the screen it is on: on the server lobby Refresh list and
+  Disconnect, and neither Restart story nor Refresh (its `App.tsx`: `storyShown`, `lobbyShown`). `ui/app.ts`
+  (`renderHeader`) shows Restart story, Refresh and End session on the lobby too, where there is no story to restart.
+- Fix idea: port the two conditions and rct's `App.test.tsx`.
+
 ## Build / tooling
 
 ### B1. Fresh installs with npm 10.8.1 crash on vitest's peer dependencies (2026-11-08)

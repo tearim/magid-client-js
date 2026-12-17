@@ -39,12 +39,21 @@ export function renderToasts(ctx: Ctx): HTMLElement {
   return container;
 }
 
-function renderToast(ctx: Ctx, { id, message }: Toast): HTMLElement {
+function renderToast(ctx: Ctx, { id, message, problem }: Toast): HTMLElement {
   const dismiss = () => ctx.magid.dismissToast(id);
   let pinned = false;
   let timers = ctx.scope.child();
 
   const toast = h('div', { class: 'mg-toast-toast', on: { click: () => { if (!pinned) dismiss(); } } }, message);
+  if (problem && ctx.magid.options.chrome === 'full') {
+    // In reading mode the header can't show what is wrong: the notice leads there (magid-ui-kit.md §13.4).
+    const showMenu = h('button', {
+      type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral mg-toast-showMenu',
+      on: { click: (e) => { e.stopPropagation(); ctx.magid.setMenu('expanded'); dismiss(); } },
+    }, 'Show menu');
+    watch(ctx, (s) => s.menu, (menu) => { showMenu.hidden = menu !== 'reading'; });
+    toast.appendChild(showMenu);
+  }
   const schedule = (delayMs: number) => {
     timers.dispose();
     timers = ctx.scope.child();

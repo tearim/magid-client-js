@@ -14,6 +14,7 @@ export function testCtx(options: MagidMountOptions = {}): Ctx & { root: HTMLElem
     fullscreenTarget: null,
     setWindowSize: () => {},
     overlayTarget: root,
+    isPhone: () => false,
     stylesheets: { container: document.head, scope: null },
   });
   const scope = new Scope();
