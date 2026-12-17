@@ -6,25 +6,9 @@ const HINT_MS = 8000;
 
 export type MenuStatus = 'online' | 'offline' | 'error';
 
-const NS = 'http://www.w3.org/2000/svg';
-function glyph(expanded: boolean): SVGSVGElement {
-  const svg = document.createElementNS(NS, 'svg');
-  for (const [k, v] of Object.entries({
-    width: '18', height: '18', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6',
-    'stroke-linecap': 'round', 'aria-hidden': 'true',
-  })) svg.setAttribute(k, v);
-  if (expanded) {
-    const cross = document.createElementNS(NS, 'path');
-    cross.setAttribute('d', 'M3.5 3.5l9 9M12.5 3.5l-9 9');
-    svg.appendChild(cross);
-  } else {
-    for (const cx of ['3', '8', '13']) {
-      const dot = document.createElementNS(NS, 'circle');
-      for (const [k, v] of Object.entries({ cx, cy: '8', r: '1.5', fill: 'currentColor', stroke: 'none' })) dot.setAttribute(k, v);
-      svg.appendChild(dot);
-    }
-  }
-  return svg;
+function cornerIcon(expanded: boolean): HTMLElement {
+  return h('span', { class: `mg-corner mg-corner--${expanded ? 'in' : 'out'}`, attrs: { 'aria-hidden': 'true' } },
+    h('span', { class: 'mg-corner__box' }), h('span', { class: 'mg-corner__line' }));
 }
 
 /**
@@ -49,7 +33,7 @@ export function menuToggle(controls: string, onToggle: () => void) {
         if (value === null) element.removeAttribute(name);
         else element.setAttribute(name, value);
       }
-      element.replaceChildren(glyph(expanded));
+      element.replaceChildren(cornerIcon(expanded));
     },
   };
 }
