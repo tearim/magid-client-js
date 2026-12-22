@@ -30,12 +30,19 @@ export const PREF_KEYS = {
   MENU_HINT_SHOWN:            'magid-menu-hint',
   // 'false': the letter shortcuts are switched off (§14). On by default: read it with shortcutsEnabled.
   SHORTCUTS:                  'magid-shortcuts',
+  // 'false': the hotkeys a story gives its choices are switched off. On by default: read it with storyHotkeysEnabled.
+  STORY_HOTKEYS:              'magid-story-hotkeys',
   // Session id / file request token are persisted by @magiden/client-core (STORAGE_KEYS) through these prefs.
 } as const;
 
 /** Whether the player has the keyboard shortcuts on (the default). */
 export function shortcutsEnabled(prefs: Prefs): boolean {
   return prefs.get(PREF_KEYS.SHORTCUTS, 'true') !== 'false';
+}
+
+/** Whether a story's hotkeys work: the player has them on (the default) and the keyboard shortcuts as well. */
+export function storyHotkeysEnabled(prefs: Prefs): boolean {
+  return shortcutsEnabled(prefs) && prefs.get(PREF_KEYS.STORY_HOTKEYS, 'true') !== 'false';
 }
 
 const URL_HISTORY_KEY = 'server.address.history';

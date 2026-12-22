@@ -69,6 +69,9 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
   client lobby: servers; the server lobby: stories with ▶ Begin, as rct), `options.ts`, `stats.ts`, `toasts.ts`. The
   instance's `lobby`, `opening`, `connect`, `beginStory`, `beginLinkedStory`, `beginOperatorStory` and `endSession` follow rct's store (an ended session stays ended). The screen is rebuilt per batch of elements (the core clears them while
   a request runs), like rct.
+- `hotkeys.ts`: a copy of rct's `lib/hotkeys.ts` (a choice's `command-hotkeys`, matched against key events); change it
+  there and copy it here, with its test. `render/command.ts` listens to them while the button is shown, as rct's
+  `CommandButton`.
 - `dom/`: framework-free DOM helpers — `h` (element builder), `html.ts` (core HTML tree → DOM), `text.ts` (line breaks
   and typing-style spans, a port of rct's `renderText.tsx`), `typewriter.ts` (plays `typingSchedule`),
   `stylesheets.ts`, `audio.ts`. Owner's decision (2026-11-08): they stay here for now and may move to

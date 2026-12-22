@@ -2,7 +2,8 @@ import { MagidClient, STORAGE_KEYS, type MagidClientState } from '@magiden/clien
 import { createStylesheetSync, type StylesheetTarget } from './dom/stylesheets';
 import { createStore, type Store } from './store';
 import { DEFAULT_SERVER, serverAllowed, storyAllowed, type ResolvedMountOptions } from './options';
-import { createPrefs, createUrlHistory, PREF_KEYS, type Prefs, type UrlHistory } from './prefs';
+import { createPrefs, createUrlHistory, PREF_KEYS, storyHotkeysEnabled, type Prefs, type UrlHistory } from './prefs';
+import { HOTKEYS_NOTICE, sceneHasHotkeys } from './hotkeys';
 
 // One Magid instance per mount (mount.ts): a @magiden/client-core MagidClient (it owns the protocol: session, recovery,
 // config, detached elements, story loading), a store mirroring its state plus what is UI-only (toasts), the instance's
@@ -147,6 +148,17 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     store.set({ toasts: [...store.get().toasts, { id: `toast-${++toastCount}`, message }] });
   };
 
+  // The first scene with hotkeys of each story the player begins (per session and chosen story; again after a reload)
+  // tells them that the story uses the keyboard. Not on a phone, nor with the hotkeys switched off. As rct's store.
+  const hotkeysAnnounced = new Set<string>();
+  const announceHotkeys = (state: MagidClientState) => {
+    if (!state.sessionId || host.isPhone() || !storyHotkeysEnabled(prefs) || !sceneHasHotkeys(state.elements)) return;
+    const story = `${state.sessionId}|${prefs.get(PREF_KEYS.STORY_XML, '')}`;
+    if (hotkeysAnnounced.has(story)) return;
+    hotkeysAnnounced.add(story);
+    addToast(HOTKEYS_NOTICE);
+  };
+
   const addProblem = (message: string) => {
     if (store.get().toasts.some((t) => t.message === message)) return;
     store.set({ toasts: [...store.get().toasts, { id: `toast-${++toastCount}`, message, problem: true }] });
@@ -172,6 +184,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     client.subscribe((state) => {
       store.set(state);
       stylesheets.sync(state.stylesheets, state.baseUrl, state.fileRequestToken ?? undefined, state.sessionId ?? undefined);
+      announceHotkeys(state);
     }),
     client.on('notice', ({ message }) => addProblem(message)),
     client.on('viewport', ({ mode }) => {

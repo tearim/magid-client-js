@@ -123,6 +123,10 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   const ignoreTextTL = check(PREF_KEYS.NARRATION_IGNORE_TEXT_TL, 'Ignore text timelines (skip typewriter)');
   const ignoreMaximize = check(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, 'Ignore maximization requests');
   const shortcuts = h('input', { type: 'checkbox', checked: shortcutsEnabled(prefs) });
+  const storyHotkeys = h('input', {
+    type: 'checkbox', checked: prefs.get(PREF_KEYS.STORY_HOTKEYS, 'true') !== 'false', disabled: !shortcuts.checked,
+  });
+  ctx.scope.listen(shortcuts, 'change', () => { storyHotkeys.disabled = !shortcuts.checked; });
   const debugConnectivity = check(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, 'Debug mode: Always allow connectivity');
 
   const storedVolume = parseFloat(prefs.get(PREF_KEYS.MUSIC_VOLUME, ''));
@@ -144,6 +148,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
     prefs.setBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, ignoreMaximize.box.checked);
     prefs.setBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, debugConnectivity.box.checked);
     prefs.setBoolean(PREF_KEYS.SHORTCUTS, shortcuts.checked);
+    prefs.setBoolean(PREF_KEYS.STORY_HOTKEYS, storyHotkeys.checked);
     prefs.setDouble(PREF_KEYS.MUSIC_VOLUME, parseFloat(volume.value));
     if (!serversFixed) props.onBaseUrlChange(serverAddr.value);
     props.onClose();
@@ -196,6 +201,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
     ignoreTextTL.row,
     ignoreMaximize.row,
     h('label', { class: 'mg-check' }, shortcuts, 'Keyboard shortcuts (M: menu, O: Options)'),
+    h('label', { class: 'mg-check' }, storyHotkeys, 'Story hotkeys: keys a story gives its choices'),
     debugConnectivity.row,
     h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, volumeLabel), volume),
     h('div', { class: 'mg-modal__actions' },
