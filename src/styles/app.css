@@ -470,11 +470,11 @@
 
 .mg-toast-toast {
   position: relative;
-  /* a notice (magid-ui-kit.md): the surface with a Crimson edge and danger text; no solid Crimson fill */
+  /* a notice (magid-ui-kit.md): the surface with a neutral Slate edge; a problem gets Crimson (below) */
   background: var(--mg-surface);
-  color: var(--mg-danger);
+  color: var(--mg-text);
   border: 1px solid var(--mg-line);
-  border-left: 3px solid var(--mg-crimson);
+  border-left: 3px solid var(--mg-slate);
   padding: 0.65rem 1rem 1.6rem 1rem;
   border-radius: var(--mg-r-card);
   font-family: var(--mg-font-sans);
@@ -483,6 +483,12 @@
   pointer-events: all;
   cursor: pointer;
   animation: mg-toastIn 0.3s ease-out;
+}
+
+/* something went wrong: the Crimson edge and danger text; no solid Crimson fill */
+.mg-toast-toastProblem {
+  color: var(--mg-danger);
+  border-left-color: var(--mg-crimson);
 }
 
 .mg-toast-toastClosing {

@@ -44,7 +44,7 @@ function renderToast(ctx: Ctx, { id, message, problem }: Toast): HTMLElement {
   let pinned = false;
   let timers = ctx.scope.child();
 
-  const toast = h('div', { class: 'mg-toast-toast', on: { click: () => { if (!pinned) dismiss(); } } }, message);
+  const toast = h('div', { class: problem ? 'mg-toast-toast mg-toast-toastProblem' : 'mg-toast-toast', on: { click: () => { if (!pinned) dismiss(); } } }, message);
   if (problem && ctx.magid.options.chrome === 'full') {
     // In reading mode the header can't show what is wrong: the notice leads there (magid-ui-kit.md §13.4).
     const showMenu = h('button', {
