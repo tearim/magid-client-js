@@ -58,7 +58,8 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
 - `scope.ts`: `Scope`, the lifetime of a piece of UI (timers, listeners, store subscriptions, child scopes) — what
   React effect cleanups are in rct. Every renderer gets a `Ctx` (`{ magid, scope }`, `render/common.ts`); use
   `watch`/`watchAll`/`watchImpliedClasses` for state, `scope.timeout`/`listen` for the rest. Nothing may outlive its
-  scope.
+  scope. They run their callbacks through `scope.run`: an exception goes to the nearest `catchErrors` handler up the
+  scopes (React's error boundary), so it can't stop the store from telling the other watchers.
 - `render/`: the story. `root.ts` (`renderMagidRoot`, `renderElement`, the narration queue and blocking visuals, as
   rct's MagidRoot/ResponsesContainer), `narration.ts`, `menu.ts`, `command.ts`, `image.ts`, `visual.ts`,
   `detached.ts` (`DETACHED_ELEMENT_RENDERERS`, `INPUT_TYPES`: add new types there), `stream.ts` (streamed texts: the
@@ -67,8 +68,11 @@ npm 10.8.1 crashes resolving vitest's peer dependencies in a fresh install (`edg
 - `ui/`: the app around the story: `app.ts` (shell, header, screens, startup, story-only chrome; `serverFreedom: 'bound'` connects by itself and has no End session; the menu toggle and reading mode, `menu.ts`, and the
   shortcuts, `shortcuts.ts`: magid-ui-kit.md §13, §14), `pages.ts` (the
   client lobby: servers; the server lobby: stories with ▶ Begin, as rct), `options.ts`, `stats.ts`, `toasts.ts`. The
-  instance's `lobby`, `opening`, `connect`, `beginStory`, `beginLinkedStory`, `beginOperatorStory` and `endSession` follow rct's store (an ended session stays ended). The screen is rebuilt per batch of elements (the core clears them while
-  a request runs), like rct.
+  instance's `lobby`, `opening`, `connect`, `beginStory`, `beginLinkedStory`, `beginOperatorStory` and `endSession` follow rct's store (an ended session stays ended). The screen is built once per scene (the core's `sceneSerial`), like rct.
+  An update of the scene (an async input's `update-symbol`) is shown in place by `render/root.ts`: only the elements
+  the core reports changed are drawn again, at once (`ctx.settled`), and the fields are the scene's (`ctx.scene`,
+  by name), so the one being typed into keeps its value and focus. An exception in the scene, while it is built or
+  later, shows an error line with "Show the scene again" in its place (`showStoryError`); the header stays.
 - `hotkeys.ts`: a copy of rct's `lib/hotkeys.ts` (a choice's `command-hotkeys`, matched against key events); change it
   there and copy it here, with its test. `render/command.ts` listens to them while the button is shown, as rct's
   `CommandButton`.

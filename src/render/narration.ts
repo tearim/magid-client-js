@@ -58,7 +58,8 @@ function buildNarration(ctx: Ctx, data: NarrationResponse, onComplete?: () => vo
   let nodes: HtmlNode[] = [];
   let timeline = '';
   let visible = '';
-  let skip = magid.prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL);
+  // drawn again by an update of the scene: shown at once, as it was
+  let skip = magid.prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL) || !!ctx.settled;
   let completed = false;
   let typing: Ctx | undefined;
   let typingKey = '';

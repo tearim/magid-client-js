@@ -22,7 +22,10 @@ export function renderMenu(ctx: Ctx, data: MenuResponse): HTMLElement {
   const prependEls = detached.filter((d) => d.detached === 'prepend');
   const appendEls = detached.filter((d) => d.detached === 'append');
 
-  playMusic(ctx, data['menu-background-music']);
+  // the scene's music plays on while an update of the scene draws the menu again
+  const music = data['menu-background-music'];
+  if (music && ctx.scene) ctx.scene.keep(`music:${music}`, (sceneCtx) => playMusic(sceneCtx, music));
+  else playMusic(ctx, music);
 
   const root = h('div', { class: 'magid-menu-textarea' });
   if (rawDesc) root.appendChild(renderDescription(ctx, data, rawDesc, anchors, anchorEls, prependEls, appendEls));
@@ -64,7 +67,8 @@ function renderDescription(
   };
   const streamAt = streamRenderer(ctx);
 
-  const skip = magid.prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL);
+  // drawn again by an update of the scene: shown at once, as it was
+  const skip = magid.prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL) || !!ctx.settled;
   let menuClass: string | undefined;
   let nodes: HtmlNode[] = [];
   let timeline = '';

@@ -15,6 +15,12 @@ export function renderDetached(ctx: Ctx, data: DetachedElementResponse): Node | 
     console.warn(`[magid] Unknown detached element-type: ${data['element-type']}`);
     return null;
   }
+  // A field is the same field for the whole scene (by its name, unique in a scene): when an update of the scene draws
+  // the text around it again, the same element goes back in, with what was typed (the focus: render/root.ts).
+  const name = data['input-name'];
+  if (data['element-type'] === 'input' && name && ctx.scene) {
+    return ctx.scene.keep(`input:${name}`, (sceneCtx) => render(sceneCtx, data));
+  }
   return render(ctx, data);
 }
 

@@ -1,4 +1,4 @@
-import { applyImpliedClasses, type ParsedElement } from '@magiden/client-core';
+import { applyImpliedClasses } from '@magiden/client-core';
 import { h, replaceChildren } from '../dom/h';
 import { DEFAULT_SERVER, serverAllowed, storyAllowed } from '../options';
 import { PREF_KEYS, shortcutsEnabled } from '../prefs';
@@ -80,26 +80,49 @@ export function renderApp(ctx: Ctx): HTMLElement {
     return line;
   };
 
-  // The screen is rebuilt when what it shows changes: a new batch of elements (every response), or another page.
+  // The screen is rebuilt when what it shows changes: another scene (the core's sceneSerial: an update of the scene,
+  // an async input's, is no new scene; render/root.ts shows it in place), or another page.
   let screen: Ctx | undefined;
-  const screenKey = (s: MagidState): ParsedElement[] | string =>
+  const screenKey = (s: MagidState): string =>
     s.opening && (options.chrome !== 'story' || s.elements.length === 0) ? 'none'
     : s.lobby && s.serverConnected && options.chrome !== 'story' ? 'lobby'
-    : s.elements.length > 0 ? s.elements
+    : s.elements.length > 0 ? `scene:${s.sceneSerial}`
       : s.isLoading ? 'none'
         : options.chrome === 'story' ? 'status'
           : `${s.serverConnected ? 'lobby' : 'welcome'}:${connectDisabled()}`;
+
+  // An exception in the scene, while it is built or later (its timers, its watchers), shows an error line in its place
+  // (React's error boundary in magid-client-rct); the header stays, so the player can Refresh or End session, and the
+  // next scene replaces it.
+  const showStoryError = (error: unknown) => {
+    console.error('[magid] the scene could not be shown', error);
+    screen?.scope.dispose();
+    screen = childCtx(ctx);
+    const message = error instanceof Error ? error.message : String(error ?? '');
+    const retry = h('button', {
+      type: 'button', class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral',
+      on: { click: () => { void magid.send(''); } },
+    }, 'Show the scene again');
+    watch(screen, (s) => s.isLoading, (isLoading) => { retry.disabled = isLoading; });
+    replaceChildren(main, h('div', { class: 'magid-story-error mg-app-storyStatus', attrs: { role: 'alert' } },
+      h('p', null, `This scene could not be shown${message ? `: ${message}` : '.'}`),
+      retry));
+  };
+
   watch(ctx, screenKey, (key) => {
     screen?.scope.dispose();
     screen = childCtx(ctx);
+    const isScene = key.startsWith('scene:');
+    if (isScene) screen.scope.catchErrors(showStoryError);
     let content: Node | null;
     try {
-      content = typeof key !== 'string' ? renderMagidRoot(screen, key)
+      content = isScene ? renderMagidRoot(screen, store.get().elements)
         : key === 'none' ? null
           : key === 'status' ? storyStatus(screen)
             : key.startsWith('lobby') ? renderLobbyPage(screen)
               : renderWelcomePage(screen, handleConnect, () => openOptions(), connectDisabled(), connectTo);
     } catch (e) {
+      if (isScene) { showStoryError(e); return; }
       // A renderer bug must not break the client's state updates; show what is known instead of nothing.
       console.error('[magid] Rendering failed', e);
       content = h('div', { class: 'mg-app-storyStatus' }, 'This part of the story could not be shown.');
