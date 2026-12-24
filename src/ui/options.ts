@@ -192,6 +192,8 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
   });
 
   const modal = h('div', { class: 'mg-modal', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mg-opt-title' } },
+    // the content scrolls inside the frame (.mg-modal__body), not the dialog with its frame
+    h('div', { class: 'mg-modal__body' },
     h('h2', { id: 'mg-opt-title', class: 'mg-modal__title' }, 'Options'),
     serversFixed ? null
       : h('label', { class: 'mg-field' }, h('span', { class: 'mg-field__label' }, 'Server address'), serverAddr, history),
@@ -210,6 +212,7 @@ export function renderOptionsDialog(ctx: Ctx, props: OptionsDialogProps): HTMLEl
       h('button', { class: 'mg-btn mg-btn--sm mg-ghost mg-btn--neutral', on: { click: props.onClose } }, 'Cancel'),
     ),
     h('p', { class: 'mg-modal__footer' }, `Magid JS client ${__APP_VERSION__} · client core ${__CORE_VERSION__}`),
+    ),
   );
   const backdrop = h('div', { class: 'mg-backdrop mg-chrome', on: { click: (e) => { if (e.target === backdrop) props.onClose(); } } }, modal);
   if (props.focusOnUrl) ctx.scope.timeout(() => serverAddr.focus(), 0);

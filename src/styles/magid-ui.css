@@ -419,12 +419,19 @@
   --mg-edge-a: var(--mg-crimson);
   --mg-edge-b: var(--mg-text-muted);
   position: relative; box-sizing: border-box;
-  width: 100%; max-width: 480px; max-height: calc(100dvh - 48px); overflow: auto;
-  border-radius: var(--mg-r-modal); padding: 28px 32px;
-  display: flex; flex-direction: column; gap: 14px;
+  width: 100%; max-width: 480px; max-height: calc(100dvh - 48px); overflow: hidden;
+  border-radius: var(--mg-r-modal);
+  display: flex; flex-direction: column;
   background: var(--mg-modal-bg); color: var(--mg-text);
   -webkit-backdrop-filter: var(--mg-modal-filter);
           backdrop-filter: var(--mg-modal-filter);
+}
+/* the content scrolls inside the frame: the dialog itself doesn't scroll, or its frame (::before, the size of the
+   dialog's box) would scroll away with the content */
+.mg-modal__body {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 28px 32px;
+  display: flex; flex-direction: column; gap: 14px;
 }
 /* gradient frame that respects the asymmetric radius */
 .mg-modal::before {
@@ -442,7 +449,7 @@
 .mg-modal__footer { margin: 4px 0 0; font-size: .75rem; text-align: center; color: var(--mg-text-muted); }
 @container mg (max-width: 640px) {
   .mg-backdrop { padding: 16px; align-items: flex-start; }
-  .mg-modal { padding: 20px; }
+  .mg-modal__body { padding: 20px; }
   .mg-modal__title { font-size: 1.625rem; }
 }
 
@@ -575,7 +582,7 @@
     .mg-header__actions .mg-btn { padding: 0 6px; font-size: var(--mg-fs-sm); }
     .mg-header__actions .mg-btn__icon { display: none; }
     .mg-backdrop { padding: 16px; align-items: flex-start; }
-    .mg-modal { padding: 20px; }
+    .mg-modal__body { padding: 20px; }
     .mg-modal__title { font-size: 1.625rem; }
   }
 }
