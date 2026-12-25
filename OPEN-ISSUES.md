@@ -7,11 +7,6 @@ Each entry: what's wrong, where, why it matters, and a suggested fix.
 
 ## Accessibility
 
-### A1. Server Stats: an empty table header (2026-12-25)
-- `src/ui/stats.ts:168`: the sessions table's last header cell (above the row buttons) is an empty `<th>` (axe-core:
-  `empty-table-header`). A screen reader announces the column without a name. Same in all three web sibling clients.
-- Fix idea: a visually hidden header text ("Actions"), the same in all three.
-
 ### A2. Server Stats: `.mg-stats-capFill.ok` … never match (2026-12-25)
 - `src/styles/app.css` ("capFill uses background-color only"): the rules select `.ok`, `.warn`, `.high`, `.crit`, but
   `src/ui/stats.ts` (`capColorClass`) gives the fill `mg-stats-ok` etc. (rct's CSS-module names, translated only in

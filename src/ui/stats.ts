@@ -165,7 +165,8 @@ export function renderStatsDashboard(ctx: Ctx, onClose: () => void): HTMLElement
           ? h('div', { class: 'mg-stats-empty' }, 'No active sessions')
           : h('div', { class: 'mg-stats-tableWrap' }, h('table', { class: 'mg-stats-table', attrs: { role: 'table' } },
             h('thead', null, h('tr', null,
-              ...['UID', 'Story file', 'Role', 'Type', 'Commands', 'File reqs', 'Last active', ...extraSessionKeys, ''].map((t) => h('th', null, t)))),
+              ...['UID', 'Story file', 'Role', 'Type', 'Commands', 'File reqs', 'Last active', ...extraSessionKeys].map((t) => h('th', null, t)),
+              h('th', null, h('span', { class: 'mg-stats-visuallyHidden' }, 'Actions')))),
             h('tbody', null, ...stats.sessions.map((s) => renderSessionRow(s, extraSessionKeys, myHash !== null && s['uid-hash'] === myHash,
               async () => { await magid.endSession(); onClose(); }))),
           )),
