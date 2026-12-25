@@ -10,6 +10,8 @@
  *   - fonts are self-hosted (@fontsource-variable/newsreader, geist, geist-mono): their "… Variable" family names
  *     come first in the font tokens;
  *   - favicon: the SVG only for now (§9 rasters later).
+ * And one addition (2026-12-25, contrast): --mg-crimson-text, Crimson for text below 24px (§1.3: Crimson is 3.3:1
+ * on Near-black), lighter in dark mode.
  * Components use the semantic tokens (--mg-surface, --mg-text-muted …); never a raw hex outside this file.
  */
 
@@ -42,6 +44,7 @@
   --mg-text-muted: #7a8eaf;
   --mg-confirm: #6cc48a;
   --mg-danger: #ff5c72;
+  --mg-crimson-text: #ff5c72;   /* Crimson as text below 24px: 6.6:1 on the page (Crimson itself 3.3:1) */
   --mg-action: #a9b8d4;
   --mg-action-fill: rgba(169, 184, 212, .16);
   --mg-warning: #facc15;
@@ -81,6 +84,7 @@
   --mg-text-muted: #5c6f8f;
   --mg-confirm: #2b7a4b;
   --mg-danger: #c80024;
+  --mg-crimson-text: var(--mg-crimson);   /* 5.9:1 on Cream */
   --mg-action: #4b5f82;
   --mg-action-fill: rgba(75, 95, 130, .12);
   --mg-warning: var(--mg-brown);   /* + yellow icon */

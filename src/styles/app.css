@@ -396,7 +396,7 @@
   font-family: var(--mg-font-serif);
   font-size: var(--mg-fs-md);
   letter-spacing: 0;
-  color: var(--mg-crimson);
+  color: var(--mg-crimson-text);
 }
 
 .mg-lobby-stories {
@@ -766,11 +766,12 @@
 .mg-stats-high { color: var(--high); background-color: var(--high); }
 .mg-stats-crit { color: var(--crit); background-color: var(--crit); }
 
-/* For text nodes we override background */
-.mg-stats-cardValue.ok   { color: var(--ok);   background: none; }
-.mg-stats-cardValue.warn { color: var(--warn); background: none; }
-.mg-stats-cardValue.high { color: var(--high); background: none; }
-.mg-stats-cardValue.crit { color: var(--crit); background: none; }
+/* Values as text: the status colours are for dots and bars (magid-ui-kit.md §1.2); text takes the functional
+   colours of its theme (§1.3), which pass AA in both themes */
+.mg-stats-cardValue.mg-stats-ok   { color: var(--mg-confirm); background: none; }
+.mg-stats-cardValue.mg-stats-warn { color: var(--mg-warning); background: none; }
+.mg-stats-cardValue.mg-stats-high { color: var(--mg-warning); background: none; }
+.mg-stats-cardValue.mg-stats-crit { color: var(--mg-danger);  background: none; }
 
 /* capFill uses background-color only */
 .mg-stats-capFill.ok   { color: unset; }
